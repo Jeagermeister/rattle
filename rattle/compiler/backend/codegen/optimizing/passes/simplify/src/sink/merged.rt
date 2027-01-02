@@ -534,7 +534,7 @@ impl Tables {
         }
     }
 
-    /// Clears fact numbers and scans blocks to mark groups that cross a block boundary; `spread` numbers facts and records the bitsets.
+    /// Clears the fact numbers, then marks each group that a block reads before making it as crossing.
     fn note_crossing(&mut self, f: &Func)
         requires { Good f.now }
     {
