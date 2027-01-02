@@ -174,6 +174,19 @@ class ShellSyntax(unittest.TestCase):
         check.assert_not_called()
         self.assertEqual(out.getvalue(), "shell syntax\n")
 
+    def test_a_proof_may_be_missing_from_a_small_clone_and_a_script_may_not(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            for file in ("a.sh", "b.sh", "Proof.antt"):
+                (root / file).write_text("true\n", encoding="utf-8")
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            subprocess.run(["git", "add", "--all"], cwd=root, check=True)
+            for gone, code in ("Proof.antt", 0), ("b.sh", 1):
+                (root / gone).unlink()
+                with contextlib.redirect_stderr(io.StringIO()) as errors:
+                    self.assertEqual(C.check_shell_syntax(root), code, gone)
+                self.assertEqual("b.sh: tracked file is missing" in errors.getvalue(), bool(code))
+
     def test_no_script_at_all_fails(self):
         self.assertEqual(self.said(notes="text\n")[0], 1)
 
