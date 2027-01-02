@@ -10,7 +10,9 @@ of the crates it changes and of the crates built on them (test.sh's CRATES
 lists each crate's dependencies).
 
 So a pull request runs the controls of the changed crates and every crate that
-depends on them, on one runner for every PER_PART of them (at least one).
+depends on them, on one runner for every PART_SECONDS that they take (at least one).
+How long a control takes differs by library, and .github/control-seconds.yaml has what
+was measured. Each part then takes every Nth control (stack/controls.py --shard).
 Nearly every such change also adds its own controls, to controls.py or to
 stack/NAME/controls.txt, and then crate NAME joins in. When controls.py or test.sh differs from BASE only in its rows, the crates of those rows
 join in (controls.py: that crate; test.sh: that crate and its dependents). The
@@ -27,6 +29,7 @@ change reaches its own crate or a crate that it builds. They are found by what
 they say, not listed, so a new one cannot be forgotten. None runs while the
 compiler has no target for the browser (the row BROWSER of rattle-compiler.json).
 
+    gh api .../jobs/JOB/logs | stack_scope.py --measure      # for control-seconds.yaml, from the logs of any parts
     git diff --name-only --no-renames BASE HEAD | stack_scope.py [--all] [--base BASE] [--passed BASE:TESTED ...]
 prints five lines for $GITHUB_OUTPUT:
     stack_crates=NAMES     whose tests run, space separated; empty means every crate
@@ -46,8 +49,12 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-# A part of 300 controls takes about 3 minutes, inside the job's timeout (#748).
-PER_PART = 300
+# The seconds of the controls of one part, added up. A machine runs four at once, so a part takes about 15 minutes,
+# and 22 on a slow machine. The job's limit is far above that (CICD.yaml limits-are-twice-the-slowest-run).
+PART_SECONDS = 3600
+SECONDS = ROOT / ".github/control-seconds.yaml"
+# The line that controls.py ends with for each of the ten libraries that took longest.
+TIME_LINE = re.compile(r"time: (\S+) +(\d+) s for (\d+) controls, the longest \d+ s")
 # Files outside stack/ that decide how the controls run: changing one runs them all.
 RUNS_ALL = {".github/workflows/antt.yml", ".github/scripts/stack_scope.py", ".github/scripts/stack_browser.py",
             ".github/scripts/rattle_compiler.py", ".github/rattle-compiler.json", ".github/scripts/subjects.py"}
@@ -207,9 +214,32 @@ def scope(files, graph, shared=None):
     return reach | own
 
 
-def parts(controls, per_part=PER_PART):
-    """The matrix for this many controls: one part for every PER_PART, at least one."""
-    return list(range(1, max(1, math.ceil(controls / per_part)) + 1))
+def parts(seconds, per_part=PART_SECONDS):
+    """The matrix for controls that take so many seconds together: one part for every PART_SECONDS, at least one."""
+    return list(range(1, max(1, math.ceil(seconds / per_part)) + 1))
+
+
+def load_seconds(text):
+    """{crate folder: the seconds one of its controls takes} from control-seconds.yaml; `default` is for the others."""
+    out = {}
+    for line in text.splitlines():
+        line = line.split("#", 1)[0].rstrip()
+        if line:
+            name, value = re.fullmatch(r"([a-z0-9-]+): ([1-9][0-9]*)", line).groups()
+            out[name] = int(value)
+    if "default" not in out:
+        raise ValueError("control-seconds.yaml has no default")
+    return out
+
+
+def measured(log):
+    """control-seconds.yaml's rows from the logs of parts: the mean of each crate with ten controls or more, and of all."""
+    took = {}
+    for name, seconds, controls in TIME_LINE.findall(log):
+        old = took.get(name, (0, 0))
+        took[name] = old[0] + int(seconds), old[1] + int(controls)
+    means = {name: max(1, round(s / n)) for name, (s, n) in sorted(took.items()) if n >= 10}
+    return {"default": round(sum(s for s, _ in took.values()) / sum(n for _, n in took.values())), **means}
 
 
 def reach_between(old, new, graph):
@@ -238,17 +268,22 @@ def proved(passed, graph, reach=reach_between):
     return out
 
 
-def plan(files, graph, per_crate, everything=False, per_part=PER_PART, shared=None, done=frozenset()):
-    """(crate names for controls.py, whether controls run, the parts matrix). `done`: what proved() found."""
+def plan(files, graph, per_crate, everything=False, per_part=PART_SECONDS, shared=None, done=frozenset(), seconds=None):
+    """(crate names for controls.py, whether controls run, the parts matrix). `done`: what proved() found;
+    `seconds`: what load_seconds() read, or one for each control."""
+    seconds = seconds or {"default": 1}
+
+    def takes(crates):
+        return sum(per_crate[f] * seconds.get(f, seconds["default"]) for f in crates)
     reach = None if everything else scope(files, graph, shared)
     if reach is None and done and not everything:
         reach = set(per_crate)
     if reach is None:
-        return [], True, parts(sum(per_crate.values()), per_part)
+        return [], True, parts(takes(per_crate), per_part)
     wanted = sorted(f for f in reach - done if per_crate.get(f))
     if not wanted:
         return [], False, [1]
-    return wanted, True, parts(sum(per_crate[f] for f in wanted), per_part)
+    return wanted, True, parts(takes(wanted), per_part)
 
 
 def browser_tests(stack, graph):
@@ -275,6 +310,9 @@ def browser_plan(files, graph, tests, everything=False, shared=None):
 
 
 def main(argv):
+    if argv[1:] == ["--measure"]:
+        print(*(f"{name}: {value}" for name, value in measured(sys.stdin.read()).items()), sep="\n")
+        return 0
     graph = crates((ROOT / "stack/test.sh").read_text(encoding="utf-8"))
     per_crate = counts(load_controls(ROOT / "stack/controls.py"))
     files = sys.stdin.read().split()
@@ -283,7 +321,8 @@ def main(argv):
     passed = [pair.split(":") for pair in argv[argv.index("--passed") + 1:]] if "--passed" in argv else []
     done = proved(passed, graph)
     names, _, _ = plan(files, graph, per_crate, everything, shared=shared)
-    planted, run, parts = plan(files, graph, per_crate, everything, shared=shared, done=done)
+    planted, run, parts = plan(files, graph, per_crate, everything, shared=shared, done=done,
+                               seconds=load_seconds(SECONDS.read_text(encoding="utf-8")))
     if done:
         print(f"stack_scope.py: controls that a merged pull request's green run caught: {' '.join(sorted(done))}", file=sys.stderr)
     rows = json.loads((ROOT / ".github/rattle-compiler.json").read_text(encoding="utf-8"))["targets"]

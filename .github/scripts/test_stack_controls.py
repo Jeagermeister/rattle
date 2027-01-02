@@ -80,9 +80,6 @@ def reach(graph, folder):
     return seen
 
 
-CONTROLS_PER_PART = 300
-
-
 class BesideTheCrates(unittest.TestCase):
     ROW = '("sum", "sum/src/lib.rt", "one", "two", ("adds", "?adds_twice")),\n'
 
@@ -364,21 +361,19 @@ class Parts(unittest.TestCase):
         self.assertIn('--shard "$(( ${{ strategy.job-index }} + 1 ))/${{ strategy.job-total }}"', job)
         self.assertIn("fail-fast: false", job)
 
-    def test_the_matrix_has_a_part_for_every_300_controls(self):
-        # 580 controls on one runner ran out of the job's 15 minutes on three PRs
-        # (#748). After that PR's rebuild shortcut a part of 300 takes about 3
-        # minutes; past it, add a part to the matrix before the job times out.
-        # The matrix comes from stack_scope.py, which makes one part for every
-        # PER_PART controls in scope, so it grows with the list by itself.
+    def test_the_matrix_grows_with_the_time_that_the_controls_take(self):
+        # Runs were cut off twice because the parts stayed as they were while the controls grew (#748) or got
+        # slower (1 January 2027). The matrix comes from stack_scope.py, which adds up measured seconds.
         workflow = (STACK.parent / ".github" / "workflows" / "antt.yml").read_text()
         job = re.search(r"^  stack:\n(.*?)^  \w", workflow, re.M | re.S).group(1)
         self.assertIn("part: ${{ fromJSON(needs.changes.outputs.stack_parts) }}", job)
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         import stack_scope
-        self.assertLessEqual(stack_scope.PER_PART, CONTROLS_PER_PART)
-        count = len(load_controls().CONTROLS)
-        for n in (1, count, 2 * count + 7):
-            self.assertGreaterEqual(len(stack_scope.parts(n)), -(-n // CONTROLS_PER_PART), n)
+        # Four controls run at once. On a machine at half the speed a part still ends well inside its limit.
+        limit = int(re.search(r"^    timeout-minutes: (\d+)$", job, re.M).group(1))
+        self.assertLessEqual(stack_scope.PART_SECONDS / 4 / 60 * 2 * 2, limit)
+        for seconds in (1, stack_scope.PART_SECONDS, 7 * stack_scope.PART_SECONDS + 1):
+            self.assertGreaterEqual(len(stack_scope.parts(seconds)) * stack_scope.PART_SECONDS, seconds)
 
 
 class RunPassesTheChangedFolder(unittest.TestCase):

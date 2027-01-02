@@ -193,6 +193,38 @@ class SharedFiles(unittest.TestCase):
 
 
 class Plan(unittest.TestCase):
+    def test_a_library_with_slow_controls_gets_more_parts(self):
+        def count(files, seconds, **more):
+            return len(S.plan(files, GRAPH, PER, per_part=EACH, seconds=seconds, **more)[2])
+        once, slow = {"default": 1}, {"default": 1, "server": 3}
+        alone = ["stack/server/a.rs"]
+        self.assertEqual(count(alone, slow), -(-3 * PER["server"] // EACH))
+        self.assertGreater(count(alone, slow), count(alone, once))
+        # A library that was not measured takes the average, and a whole run adds up the same seconds.
+        self.assertEqual(count(alone, {"default": 3}), count(alone, slow))
+        every = sum(PER.values()) + 2 * PER["server"]
+        self.assertEqual(count([], slow, everything=True), -(-every // EACH))
+
+    def test_the_seconds_are_read_from_the_logs_of_parts(self):
+        log = "x time: tls              100 s for 4 controls, the longest 50 s\n" \
+              "y time: tls              200 s for 6 controls, the longest 50 s\n" \
+              "y time: log                1 s for 10 controls, the longest 1 s\n" \
+              "y time: rare              90 s for 9 controls, the longest 50 s\n"
+        self.assertEqual(S.measured(log), {"default": 13, "log": 1, "tls": 30})
+        # What controls.py prints is what is read.
+        self.assertIn('print("time: %-14s %5d s for %d controls, the longest %d s"',
+                      (ROOT / "stack/controls.py").read_text(encoding="utf-8"))
+        self.assertEqual(S.measured("time: %-14s %5d s for %d controls, the longest %d s" % ("tls", 70, 10, 9)),
+                         {"default": 7, "tls": 7})
+
+    def test_the_table_of_seconds_names_libraries_of_the_stack(self):
+        each = S.load_seconds(S.SECONDS.read_text(encoding="utf-8"))
+        self.assertEqual(set(each) - {"default"} - set(S.crates((ROOT / "stack/test.sh").read_text(encoding="utf-8"))), set())
+        self.assertEqual(S.load_seconds("# a\ndefault: 9  # b\n\nui-web: 5\n"), {"default": 9, "ui-web": 5})
+        for bad in ("tls: 5\n", "default: 9\ntls: 0\n", "default: 9\ntls = 5\n"):
+            with self.assertRaises((ValueError, AttributeError)):
+                S.load_seconds(bad)
+
     def test_everything_runs_all_parts_with_no_crate_filter(self):
         self.assertEqual(S.plan([], GRAPH, PER, everything=True, per_part=EACH), ([], True, [1, 2, 3, 4, 5]))
         self.assertEqual(S.plan(["stack/test.sh"], GRAPH, PER, per_part=EACH), ([], True, [1, 2, 3, 4, 5]))
@@ -268,7 +300,9 @@ class Workflow(unittest.TestCase):
     def test_main_prints_the_five_outputs(self):
         out = subprocess.run([sys.executable, "-B", str(ROOT / ".github/scripts/stack_scope.py"), "--all"],
                              input="", capture_output=True, text=True, check=True).stdout
-        total = len(S.load_controls(ROOT / "stack/controls.py"))
+        each = S.load_seconds(S.SECONDS.read_text(encoding="utf-8"))
+        total = sum(n * each.get(crate, each["default"])
+                    for crate, n in S.counts(S.load_controls(ROOT / "stack/controls.py")).items())
         self.assertEqual(out, f"stack_crates=\nstack_planted=\nstack_controls=true\nstack_parts={S.parts(total)}\n".replace(" ", "")
                          + "stack_browser=\n", "a browser test runs, but Rattle has no target for the browser")
 
