@@ -674,7 +674,7 @@ fn combine_words(
     Ok(left)
 }
 
-/// Computes `op` as an exact 128-bit value, then stores it narrowed with saturating overflow.
+/// Computes `op` exactly in four 64-bit words, then narrows that result to 128 bits with saturating overflow.
 fn saturate(
     pass: &mut Codegen<'_>,
     op: BinaryOp,
