@@ -244,6 +244,7 @@ CONTROLS = [
     # In a clone made with --filter, git fetches each file that is not there, one at a time (MISTAKES.yaml partial-clone-fetched-file-by-file).
     ("scripts/tracked_binaries.py", ' and not (partial and tag == b"S")', "",
      "test_tracked_binaries", "test_a_clone_without_some_files_fetches_none_of_them"),
+    ("scripts/rustc_uses.py", '"--", ".", ":(exclude)antt/mathlib", ', "", "test_rustc_uses", "test_the_search_leaves_out_what_a_small_clone_lacks"),
     # The tracked-binary check leaves the one list of quick checks, so a build output
     # committed with --no-verify lands unnoticed (MISTAKES.yaml build-output-committed).
     ("scripts/tree_checks.py", '    Check("no build output or huge file is tracked", script("tracked_binaries.py")),  # MISTAKES.yaml build-output-committed\n', "",
