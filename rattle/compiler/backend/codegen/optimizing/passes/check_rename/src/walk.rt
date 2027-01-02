@@ -699,9 +699,9 @@ fn end_switch(
     otherwise(st, entries, source.nblocks, rest, rest2);
 }
 
-/// Compares the terminators of `source` and `target`, and demands the equations of the blocks
-/// they lead to. Adds to `st.needs` what must hold at this block's start for both. Sets
-/// `st.differ` when the terminators cannot be matched or a required equation cannot be met.
+/// Compares the block terminators of `source` and `target`. Marks `st.differ` when they differ in
+/// shape or their operands or edges can't match. Where values match only if an equation holds at the
+/// start of the block, adds that equation to `st.needs`.
 fn end(st: &mut State, entries: &Entries, source: &Func, target: &Func, term: &Term, term2: &Term)
     requires { StateFit st.old × EntriesOk entries.now source.now.nblocks }
     ensures {
