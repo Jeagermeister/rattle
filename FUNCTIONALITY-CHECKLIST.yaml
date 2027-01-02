@@ -2059,8 +2059,8 @@ rows:
     rust: "rust-cuda, cudarc"
     openrattle: "No"
     issue: 297
-    done_steps: [load and launch PTX on a real GPU, a run on Linux]
-    open_steps: [PTX made from Rattle code]
+    done_steps: [load and launch PTX on a real GPU, a run on Linux, PTX made from Rattle code]
+    open_steps: [a workflow runs it on a GPU]
   - id: compute-amd
     area: compute
     feature: "Run kernels on AMD GPUs (ROCm / HIP)"
