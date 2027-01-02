@@ -699,7 +699,7 @@ fn noted(
     }
 }
 
-/// What is only taken apart is split once.
+/// Reports whether accesses keep the object in whole-vector form instead of splitting it apart.
 #[inline(always)]
 fn keeps_whole(it: Accesses) -> bool
     ensures { result ≡ keeps_whole it }
@@ -728,8 +728,8 @@ fn add_cells(b: &mut Builder, it: Accesses, words: u32)
 }
 
 /// Creates one variable for word `word`, or two 4-byte ones when the word is halved. A variable
-/// is a float one when the object is kept as whole vectors, or when a float of the variable's own
-/// size is read or written there.
+/// is marked float-capable when the object is kept whole, or when a float of that variable's own
+/// size was recorded there (4-byte slots check `singles`, not `doubles`).
 #[inline(always)]
 fn add_word(b: &mut Builder, it: Accesses, word: u32)
     requires { IsIndexed b.old }
