@@ -685,7 +685,7 @@ pub(crate) fn cast_to_int(out: &mut Builder, mode: Mode, from: Scalar, to: Int, 
     }
 }
 
-/// Reports whether `scalar` is the 64-bit `Long` kind, which the word-sized lowering paths reject.
+/// Whether the scalar is an integer of 128 bits, whose casts `long_cast` lowers.
 fn is_long(scalar: Scalar) -> bool
     ensures { result ≡ Scalars.is_long scalar }
 {
