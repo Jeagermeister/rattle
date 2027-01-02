@@ -477,7 +477,7 @@ impl<'a> Survey<'a> {
         }
     }
 
-    /// Records a call's argument uses and marks its result local as filled by the call when the result can come back in registers.
+    /// Records a call's argument uses. For the result local, when it fits in registers it is filled via `fill` (which sets `is_built`); otherwise it is written and marked `is_filled`.
     fn call(&mut self, local: Local, is_by_types: bool, arguments: List<'_, Operand>)
         requires { IsSurvey self.old }
         ensures { Keeps self.old self.new }
@@ -596,7 +596,7 @@ impl<'a> Survey<'a> {
         }
     }
 
-    /// Copies survey state from `from` into `to`, linking them at a known offset or clearing relative information when it is unknown.
+    /// Copies survey state from `from` into `to`. A known offset links the rows only when `to != from`; when they are the same row (or the offset is unknown) it records a write without relative information.
     fn copy(&mut self, to: usize, from: usize, offset: Option<u64>)
         requires {
             IsSurvey self.old
