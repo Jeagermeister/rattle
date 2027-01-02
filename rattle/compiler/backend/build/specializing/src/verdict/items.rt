@@ -306,7 +306,8 @@ impl<'a, 'c> Items<'a, 'c> {
     }
 
     /// Checks that every generic-head term in `terms` names a known type or
-    /// impl declaration.
+    /// impl declaration. A `Term::Const` passes without a declaration lookup;
+    /// only `Term::Named` and `Term::Impl` require one.
     fn check_heads<'b>(&self, mut terms: List<'b, Term<'b>>) -> Result<(), BuildError>
         ensures { IfOk result λ _. Every (HasHead self.now) (map term_of terms) }
     {
@@ -317,8 +318,8 @@ impl<'a, 'c> Items<'a, 'c> {
     }
 
     /// Checks that one term's head is a known type or impl declaration.
-    /// Named and impl terms must resolve to the right declaration kind; other
-    /// term forms are accepted without a lookup.
+    /// `Term::Named` and `Term::Impl` must resolve to the right declaration
+    /// kind; `Term::Const` and other forms pass without a lookup.
     fn check_head(&self, term: &Term<'_>) -> Result<(), BuildError>
         ensures { IfOk result λ _. HasHead self.now (term_of term.now) }
     {
@@ -335,8 +336,8 @@ impl<'a, 'c> Items<'a, 'c> {
         }
     }
 
-    /// Checks that every function id in `ids` is known, either in the
-    /// compiled set or in the changed set.
+    /// Checks that every function id in `ids` is known, either as a crate
+    /// function (in `self.functions`) or in the changed set.
     fn check_functions(&self, ids: &[ItemId]) -> Result<(), BuildError>
         ensures { IfOk result λ _. Every (IsThere self.now) ids.now }
     {
@@ -346,8 +347,8 @@ impl<'a, 'c> Items<'a, 'c> {
         Ok(())
     }
 
-    /// Checks that one function id is known, either already compiled or
-    /// recorded as changed.
+    /// Checks that one function id is known: it must identify a crate function
+    /// or be in the changed set.
     fn check_function(&self, id: ItemId) -> Result<(), BuildError>
         ensures { IfOk result λ _. IsThere self.now id }
     {
@@ -373,7 +374,7 @@ impl<'a, 'c> Items<'a, 'c> {
     }
 
     /// Appends the packed descriptors for each version in `versions` to
-    /// `out`.
+    /// `out`, skipping versions whose id is not kept or that are direct.
     fn add_packed(&self, versions: &[Version], out: &mut Vec<Named<PackedFunction>>)
         ensures keeps { AreAmong out.old out.new }
         ensures adds { HasPacked self.now versions.now out.new }
@@ -383,8 +384,8 @@ impl<'a, 'c> Items<'a, 'c> {
         }
     }
 
-    /// Appends this version's shown function to `out` only when it is kept
-    /// and not a direct version.
+    /// Appends this version's shown function to `out` only when its id is
+    /// kept and the version is not direct; otherwise it is skipped.
     fn add_if_packed(&self, version: &Version, out: &mut Vec<Named<PackedFunction>>)
         ensures keeps { AreAmong out.old out.new }
         ensures adds { HasPacked self.now [ version.now ] out.new }
