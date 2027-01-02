@@ -531,7 +531,8 @@ where
 /// Selects the next switch arm to decode and returns the `Open` state to resume with.
 ///
 /// Uses the next keyed arm when one remains; otherwise falls back to `otherwise` as the
-/// final arm. The returned body must be decoded and then passed back through `after`.
+/// final arm. `go_on` saves the returned `Open` state, and `Reader::resume` passes it to
+/// `after_body` after the arm body is decoded.
 #[inline(always)]
 #[never_panics]
 fn open_arm<'a, level l>(
