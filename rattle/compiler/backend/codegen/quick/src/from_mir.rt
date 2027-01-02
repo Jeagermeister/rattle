@@ -741,7 +741,7 @@ impl Reader<'_, '_> {
         None
     }
 
-    /// Starts an infinite loop, pushes its start label as the break target, and returns the loop body.
+    /// Starts an infinite loop, pushes its start label as the exit target, and returns the loop body.
     fn forever<'c, level l>(&mut self, body: Body<'c>) -> Inner<'c>
     where
         l >= 1,
@@ -757,7 +757,7 @@ impl Reader<'_, '_> {
         Some((Scope::Loop { start, outer }, body))
     }
 
-    /// Closes a loop by popping its break target, restoring the outer loop depth,
+    /// Closes a loop by popping its exit target, restoring the outer loop depth,
     /// jumping back to `start`, and ending the loop scope.
     fn after_loop<'c, level l>(&mut self, start: Label, outer: u32) -> Inner<'c>
     where
