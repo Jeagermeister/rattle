@@ -486,9 +486,11 @@ impl Borrows {
         self.hints[here].is_result = true;
     }
 
-    /// Borrows this local's value from `source`, or falls back to its own buffer when the
-    /// source is not an open local. When the source already has a live borrow, this passes
-    /// that loan on and marks the lender as lent while this local stays open.
+    /// Borrows this local's value from `source`. Reads `source` first; if `source` is not an
+    /// open local, this local gets its own buffer instead. Marks the source as lent when it
+    /// already was or when this local is still open. If the source's last definition is not
+    /// fixed and was itself borrowed, that loan is passed on; otherwise the source's own
+    /// buffer is used. The new definition is recorded as a borrow.
     fn borrow_local(&mut self, here: usize, local: Local, source: Operand, is_whole: bool)
         requires { IsAt self.old here (local + 1) × IsAt self.old here (named_by source) }
         ensures { SameSizes self.old self.new }
@@ -570,9 +572,10 @@ impl Borrows {
         !has_more
     }
 
-    /// Records a read of `operand`. If it reaches one unchanged definition that is still the
-    /// only way here and fits `need`, the borrow is kept and its last use moves to `here`;
-    /// otherwise the local is marked fixed.
+    /// Records a read of `operand`. If `operand` names an open local whose last definition
+    /// is the only way here, that definition's borrow hint is extended to `here`, staying
+    /// borrowed only when the value is unchanged and meets `need`; otherwise the local is
+    /// marked fixed. Does nothing when `operand` is not an open local.
     fn read(&mut self, here: usize, operand: Operand, need: Need)
         requires { IsAt self.old here (named_by operand) }
         ensures { SameSizes self.old self.new }
