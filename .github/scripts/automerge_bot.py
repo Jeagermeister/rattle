@@ -601,8 +601,6 @@ def dispatch_main_gates(paths):
         wanted.append("platforms.yml")
     if needs_landing(paths):
         wanted.append("landing.yml")
-    if any(p.startswith("stack/") for p in paths):
-        wanted.append("stack-cloud.yml")
     for wf in wanted:
         subprocess.run(["gh", "workflow", "run", wf, "--ref", "main"], check=True)
 

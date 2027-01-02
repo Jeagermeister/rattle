@@ -3,8 +3,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """Enforce NAMING.yaml: names follow Rust or plain English, never an invented name.
 
-1. Each folder in stack/ and each rattle/bazel/*.bzl file is named only with
-   words from NAMING.yaml's `words` list (split on - and _, trailing digits
+1. Each rattle/bazel/*.bzl file is named only with words from
+   NAMING.yaml's `words` list (split on - and _, trailing digits
    ignored, so http2 is http).
 2. A name from the `retired` list appears in no tracked file but
    NAMING.yaml and the files its entry lists.
@@ -47,13 +47,9 @@ def tracked(root):
 
 
 def names_to_check(files):
-    """(what, name) for each stack/ folder and each rattle/bazel/*.bzl file."""
-    seen = set()
+    """(what, name) for each rattle/bazel/*.bzl file."""
     for path in files:
         parts = path.split("/")
-        if parts[0] == "stack" and len(parts) > 2 and parts[1] not in seen:
-            seen.add(parts[1])
-            yield f"stack/{parts[1]}/", parts[1]
         if len(parts) == 3 and parts[:2] == ["rattle", "bazel"] and parts[2].endswith(".bzl"):
             yield path, parts[2][:-4]
 
@@ -125,7 +121,7 @@ def main(argv=None):
     ap.add_argument("--check", action="store_true", help="exit 1 if a name breaks NAMING.yaml")
     ap.parse_args(argv)
     files = tracked(ROOT)
-    subjects.some("naming", "names of stack/ folders and rattle/bazel files", names_to_check(files))
+    subjects.some("naming", "names of rattle/bazel files", names_to_check(files))
     errors = check(ROOT, files)
     for e in errors:
         print(e, file=sys.stderr)

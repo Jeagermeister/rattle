@@ -49,7 +49,6 @@ MODULES = {
     "arm64-model": "arm64-model/",
     "ptx-model": "ptx-model/",
     "win-model": "win-model/",
-    "stack": "stack/",
 }
 
 # The CI automation that decides which runs live and when main is green is
@@ -91,22 +90,6 @@ CHECKS = [
         "entry": "python3 .github/scripts/first_proof.py (CI jobs: release build (Linux x86-64), release build (macOS arm64))",
         "environment": "host",
         "control": "not yet",
-    },
-    {
-        "id": "ui-library",
-        "label": "the stack libraries' own tests (ui, ui-state, http, json, server, notes)",
-        "owners": ["stack"],
-        "entry": "stack/test.sh (CI job: stack library tests)",
-        "environment": "host",
-        "control": "automatic: stack/controls.py plants each bug in a copy of stack/ and requires exactly its named test to fail (CI job: stack library tests)",
-    },
-    {
-        "id": "stack-cloud",
-        "label": "the notes container builds, runs read-only as nobody, answers its API, stays under 5 MB",
-        "owners": ["stack"],
-        "entry": "stack/cloud/smoke.sh (CI workflow: stack cloud, Linux x86-64 and arm64)",
-        "environment": "linux_host",
-        "control": "by hand: an image built without its USER line fails with 'the image does not run as nobody'",
     },
     {
         "id": "ci-queue",
@@ -255,7 +238,7 @@ def module_of(path):
 
 
 def harness_of(path):
-    if path.endswith(".rs") or path.startswith("stack/") and path.endswith(".rt"):
+    if path.endswith(".rs"):
         return "rattle (rattle --test; antt/ by its devloop.sh until it is built with Rattle)"
     if path.endswith(".py"):
         return "python (unittest and self-tests)"

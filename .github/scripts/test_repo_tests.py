@@ -96,7 +96,7 @@ class Workflow(unittest.TestCase):
         changes = self.jobs["changes"]
         self.assertIn("""            printf '%s\\n' "$files" | python3 -B .github/scripts/repo_tests.py scope\n          } >> "$GITHUB_OUTPUT"\n""", changes)
         whole = changes.split("          everything() {\n")[1].split("          }\n")[0]
-        self.assertIn("""echo stack=true; python3 -B .github/scripts/repo_tests.py scope --all; } >> "$GITHUB_OUTPUT"\n""", whole)
+        self.assertIn("""echo cargo_rattle=true; echo libraries=true; python3 -B .github/scripts/repo_tests.py scope --all; } >> "$GITHUB_OUTPUT"\n""", whole)
         for name in ("repo_tests", "repo_controls"):
             self.assertIn("      %s: ${{ steps.diff.outputs.%s }}\n" % (name, name), changes)
 
