@@ -31,7 +31,7 @@
     <ul>
       <li><a href="/install/">Install</a></li>
       <li><a href="/learn/">Learn</a></li>
-      <li><a href="/status">Status</a></li>
+      <li><a href="/#support">Status</a></li>
       <li><a href="https://crates.openrattle.org/">Packages</a></li>
       <li><a href="/faq/">Questions</a></li>
       <li><a href="https://en.openrattle.org/articles/">Articles</a></li>
@@ -79,7 +79,7 @@ plus_zero (suc n) = ap suc (plus_zero n)</code></pre>
 <h2>Step 3: get the compiler</h2>
 <p>The compiler runs on x86-64 Linux. The short way is the test build that the project's own checks use. It needs <code>gh</code>, GitHub's command line tool, with a login. Run this from the top folder of the repository:</p>
 <pre><code>python3 -B .github/scripts/rattle_compiler.py fetch NEW_FOLDER</code></pre>
-<p>It puts the compiler in <code>NEW_FOLDER/package</code>. This is not a release, and you trust the project's build machines with it. <a href="https://github.com/openrattleorg/rattle/blob/main/stack/README.md#build-and-test">The stack's page</a> shows how its scripts use it, without proofs.</p>
+<p>It puts the compiler in <code>NEW_FOLDER/package</code>. This is not a release, and you trust the project's build machines with it. <a href="https://github.com/openrattleorg/stack/blob/main/CONTRIBUTING.md#build-and-test">The stack's page</a> shows how its scripts use it, without proofs.</p>
 <p>The long way is to build it yourself, also on x86-64 Linux. Add the musl target to your toolchain as <a href="https://github.com/openrattleorg/rattle/blob/main/rattle/README.md#building-from-source">Building from source</a> shows. Then run this from the <code>rattle</code> folder of the repository:</p>
 <pre><code>./bootstrap.sh</code></pre>
 <p>The script builds AnTT, uses AnTT to build a first compiler, and then rebuilds the compiler with itself four times. It checks that the last two builds match byte for byte. The result is <code>build/rattle</code>. A healthy run can be silent for an hour. The same page lists everything the build needs.</p>
@@ -92,7 +92,7 @@ plus_zero (suc n) = ap suc (plus_zero n)</code></pre>
 <h2>Can an AI model do this for me?</h2>
 <p>It can help. The repository has <a href="https://github.com/openrattleorg/rattle/tree/main/skills">skills</a> for writing Rattle and AnTT in the Agent Skills format, and <a href="https://github.com/openrattleorg/rattle/blob/main/AGENTS.md">AGENTS.md</a> holds the steps for an agent that contributes. Rattle and AnTT are new, so a model may not know them yet: give it the skills first.</p>
 <h2>What next?</h2>
-<p><a href="/learn/">Learn Rattle</a> shows contracts, specifications and proofs in six short examples. <a href="/status">Status</a> counts what works on each platform. When something fails, open <a href="https://github.com/openrattleorg/rattle/issues/new">an issue</a> or ask on <a href="https://discord.gg/gbQxNXMdR2">Discord</a>. A one-line report helps.</p>
+<p><a href="/learn/">Learn Rattle</a> shows contracts, specifications and proofs in six short examples. <a href="/#support">Status</a> counts what works on each platform. When something fails, open <a href="https://github.com/openrattleorg/rattle/issues/new">an issue</a> or ask on <a href="https://discord.gg/gbQxNXMdR2">Discord</a>. A one-line report helps.</p>
     <p>Open Rattle is the open source community fork of Rattle. It is not affiliated with or endorsed by Anthropic. It is a programming language: it has no coin or token, and it is not associated with any cryptocurrency, also not with one that uses its name.</p>
   </div>
 </section>

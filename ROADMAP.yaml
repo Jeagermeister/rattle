@@ -12,6 +12,7 @@ body:
       person-weeks for stages S0–S7. Those numbers are estimates; S0 will give the first measured one.'
   - 'Every row links to a tracking issue. Pick one, comment there, and read [CONTRIBUTING.yaml](CONTRIBUTING.yaml). Current platforms
     only: Intel Macs, 32-bit x86 and 32-bit ARM are out of scope.'
+  - 'What exists of each target today is in its row of [FUNCTIONALITY-CHECKLIST.yaml](FUNCTIONALITY-CHECKLIST.yaml) (the rows whose area is platform or compute), which a pull request updates when it lands.'
   assurance-levels:
   - Each target row says how far its proofs reach.
   - table:
@@ -98,7 +99,7 @@ body:
         public
       tracking: '[#24](https://github.com/openrattleorg/rattle/issues/24)'
   - 'All of these are A1 at best: the GPU or accelerator compiler is trusted.'
-  - The [open questions of upstream](docs/ABOUT.md#open-questions) (effects, legible contracts, stack bounds, liveness and constant
+  - The [open questions in the README](README.md#open-questions) (effects, legible contracts, stack bounds, liveness and constant
     time, FFI, kernels, scaling, incremental adoption, packages) are research too. Open an issue to start one.
   how-the-platform-work-fits-together:
     list:

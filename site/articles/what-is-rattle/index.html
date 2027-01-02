@@ -35,7 +35,7 @@
     <ul>
       <li><a href="/install/">Install</a></li>
       <li><a href="/learn/">Learn</a></li>
-      <li><a href="/status">Status</a></li>
+      <li><a href="/#support">Status</a></li>
       <li><a href="https://crates.openrattle.org/">Packages</a></li>
       <li><a href="/faq/">Questions</a></li>
       <li><a href="https://en.openrattle.org/articles/">Articles</a></li>
@@ -107,7 +107,7 @@ max = record { returns = λ known. elim known.if-x-y.branch [ inl way ↦ grind_
 <ul>
 <li>It is a research preview. It is not security audited, and both Rattle and AnTT have known holes.</li>
 <li>The compiler runs on x86-64 Linux and compiles for x86-64 Linux only.</li>
-<li>There is no installer yet. Building the compiler from source takes four to six hours on 12 cores with 32 GiB of memory. With a GitHub login you can instead <a href="https://github.com/openrattleorg/rattle/blob/main/stack/README.md#build-and-test">fetch the compiler that the project's checks use</a>, which is a test build and not a release.</li>
+<li>There is no installer yet. Building the compiler from source takes four to six hours on 12 cores with 32 GiB of memory. With a GitHub login you can instead <a href="https://github.com/openrattleorg/stack/blob/main/CONTRIBUTING.md#build-and-test">fetch the compiler that the project's checks use</a>, which is a test build and not a release.</li>
 <li>Code that uses raw pointers needs a handwritten proof in separation logic, which is much more work.</li>
 <li>The ecosystem is small and new.</li></ul>
 <h2>What is the difference between Rattle and Open Rattle?</h2>
@@ -116,7 +116,7 @@ max = record { returns = λ known. elim known.if-x-y.branch [ inl way ↦ grind_
 <tr><td>Run by</td><td>Anthropic</td><td>Its contributors. Not affiliated with Anthropic</td></tr>
 <tr><td>Contributions</td><td>Not accepted</td><td>Accepted, from people and AI agents</td></tr>
 <tr><td>Licence</td><td>Apache License 2.0</td><td>Apache License 2.0</td></tr>
-<tr><td>Content</td><td>The language, AnTT and the x86 model</td><td>All of that, plus what the fork added: <a href="https://en.openrattle.org/status#original">the counted table</a></td></tr></tbody></table>
+<tr><td>Content</td><td>The language, AnTT and the x86 model</td><td>All of that, plus what the fork added: <a href="https://en.openrattle.org/#original">the counted table</a></td></tr></tbody></table>
 <h2>More questions</h2>
 <table><tbody>
 <tr><td><strong>Is Rattle the same as Rust?</strong></td><td>No. It follows Rust's syntax and ownership rules, but it is a separate language with its own compiler. See <a href="/articles/rattle-vs-rust/">Rattle vs Rust</a>.</td></tr>

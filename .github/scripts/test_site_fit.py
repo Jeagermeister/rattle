@@ -59,14 +59,13 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 class SiteFit(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        sys.path.append(str(ROOT / "stack"))
         from chrome import Chrome
 
         work = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         cls.addClassCleanup(work.cleanup)
         cls.site = Path(work.name) / "site"
         shutil.copytree(ROOT / "site", cls.site)
-        page = cls.site / "status.html"  # the page that holds the tables
+        page = cls.site / "index.html"
         subprocess.run([sys.executable, "-B", str(ROOT / ".github/scripts/support_matrix.py"), "--page", str(page),
                         "--source", str(ROOT), "--as-of", "2026-01-01T00:00:00Z"], check=True, capture_output=True)
         # The two scripts that ask GitHub for newer numbers stay out: a test needs no network.
@@ -77,7 +76,7 @@ class SiteFit(unittest.TestCase):
         threading.Thread(target=server.serve_forever, daemon=True).start()
         cls.addClassCleanup(server.server_close)
         cls.addClassCleanup(server.shutdown)
-        cls.url = f"http://127.0.0.1:{server.server_address[1]}/status.html"
+        cls.url = f"http://127.0.0.1:{server.server_address[1]}/"
         cls.chrome = Chrome(Path(work.name) / "profile")
         cls.addClassCleanup(cls.chrome.close)
 
