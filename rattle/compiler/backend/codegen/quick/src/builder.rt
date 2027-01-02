@@ -623,7 +623,7 @@ impl Builder {
     }
 
     /// Emits a conditional branch to `label` when reachable. A condition that is known to be
-    /// constant is folded into a jump or dropped instead of branching.
+    /// constant may be folded into a jump or dropped instead of branching.
     pub fn branch(&mut self, condition: u8, width: u8, left: Value, right: Value, label: Label)
         requires {
             IsIndexed self.old
