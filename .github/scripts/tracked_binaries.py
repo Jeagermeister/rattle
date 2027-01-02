@@ -58,8 +58,10 @@ def staged():
     # A clone made with --filter lacks the files that its sparse checkout leaves out. Git would fetch them one at a
     # time, for hours. They are in the history already, but for those that differ from HEAD: a change stays staged when
     # its folder is left out afterwards.
-    partial = subprocess.run(["git", "config", "--get-regexp", r"^remote\..*\.promisor$"], capture_output=True).stdout
-    changed = set(git("diff", "--cached", "--name-only", "--no-renames", "-z", "HEAD").split(b"\0")) if partial else set()
+    promisors = subprocess.run(["git", "config", "--type=bool", "--get-regexp", r"^remote\..*\.promisor$"],
+                               capture_output=True).stdout
+    partial = any(line.endswith(b" true") for line in promisors.splitlines())
+    changed = set(git("diff", "--cached", "--name-only", "--no-renames", "-z").split(b"\0")) if partial else set()
     rows = []
     for line in git("ls-files", "-s", "-t", "-z").split(b"\0"):
         if line:

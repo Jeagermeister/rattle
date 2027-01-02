@@ -104,6 +104,35 @@ class Index(unittest.TestCase):
         self.assertIn("build/rattle: an ELF executable", out.stderr)
         self.assertIn("late/tool: an ELF executable", out.stderr)
 
+    def left_out(self, promisor, commit):
+        """The check's answer for an executable whose folder is left out, in a folder with a file named HEAD."""
+        env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_SYSTEM=os.devnull)
+        with tempfile.TemporaryDirectory() as tmp:
+            def git(*args):
+                subprocess.run(["git", *args], cwd=tmp, check=True, env=env, capture_output=True)
+            git("init", "-q")
+            git("config", "remote.origin.promisor", promisor)
+            Path(tmp, "HEAD").write_bytes(b"text\n")
+            Path(tmp, "left").mkdir()
+            Path(tmp, "left/tool").write_bytes(b"\x7fELF" + b"\0" * BIG)
+            git("add", "-A")
+            if commit:
+                git("-c", "user.name=t", "-c", "user.email=t", "commit", "-qm", "one")
+            git("sparse-checkout", "set", "--no-cone", "/*", "!/left/")
+            return subprocess.run([sys.executable, "-B", str(HERE / "tracked_binaries.py")], cwd=tmp,
+                                  capture_output=True, text=True, env=env)
+
+    def test_a_whole_clone_reads_what_its_checkout_leaves_out(self):
+        """promisor=false says that nothing is missing, so a committed file that is left out is read too."""
+        out = self.left_out("false", commit=True)
+        self.assertEqual(out.returncode, 1, out.stdout)
+        self.assertIn("left/tool: an ELF executable", out.stderr)
+
+    def test_an_index_without_a_commit_is_read(self):
+        out = self.left_out("true", commit=False)
+        self.assertEqual(out.returncode, 1, out.stdout)
+        self.assertIn("left/tool: an ELF executable", out.stderr)
+
     def test_source_and_small_fixtures_pass(self):
         out = self.run_in({"src/a.rs": b"fn main() {}\n", "examples/hello": b"\x7fELF" + b"\0" * 232})
         self.assertEqual(out.returncode, 0, out.stderr)
