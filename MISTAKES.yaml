@@ -1363,7 +1363,7 @@ lessons:
     guards: [.github/scripts/test_ci_slots.py NearLimit tests and their planted bugs in ci_controls.py, .github/workflows/ci-report.yml daily]
   two-documents-named-two-limits:
     cause: AGENTS.md still said at most 2 open pull requests for each account nine days after the owner had raised the limit to 15, CONTRIBUTING.yaml named no number, and our bot quoted the old one to contributors on 1 Jan 2027
-    prevention: Both documents name every limit of a contributor, and a test compares them with each other and with the code that holds the limit
+    prevention: Both documents name every limit of a contributor. A test compares the limits of claims with the code that holds them, and the limit of open pull requests, which is a setting on GitHub that no test can read, with the number 15
     guards: [.github/scripts/test_claim.py]
   two-green-changes-were-never-tested-together:
     cause: '#1986 added a planted bug for the server and another pull request a test that the same bug breaks. Each was green alone, both merged, and main was red from 26 Dec 2026 09:20 UTC until a person repaired it, while the merge bot merged nothing. The merge ran only the quick checks on the tree it makes (green-apart-red-together); the tests that take minutes ran on the pull request alone'

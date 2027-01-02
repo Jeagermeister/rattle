@@ -816,9 +816,9 @@ rows:
     rust: "Rust UI libraries: desktop renderers"
     openrattle: "No"
     issue: 261
-    reason: "stack/ui-desktop opens a native window with the system's web view on macOS, Windows and Linux (WebKitGTK), and stack/ui-desktop/test.py and click.py drive real ones on macOS and Windows. It stays No: no workflow runs them, and Windows has no menus, global shortcuts or pictures yet."
-    done_steps: [macOS - a native window, macOS - a test drives a real window, Windows - a native window, Windows - a test drives a real window]
-    open_steps: [Linux - a native window, Linux - a test drives a real window]
+    reason: "stack/ui-desktop opens a native window with the system's web view on macOS, Windows and Linux (WebKitGTK), and stack/ui-desktop/test.py drives real ones, on Linux under Xvfb. It stays No: no workflow runs it, and Windows has no menus, global shortcuts or pictures yet."
+    done_steps: [macOS - a native window, macOS - a test drives a real window, Windows - a native window, Windows - a test drives a real window, Linux - a native window, Linux - a test drives a real window]
+    open_steps: [a workflow runs these tests]
   - id: ui-mobile-renderer
     area: frontend
     feature: "A mobile renderer for iOS and Android"
@@ -1314,8 +1314,8 @@ rows:
     test_file: stack/ui-desktop/src/tests.rs
     test_name: closing_a_child_tells_its_opener_once_and_leaves_it_running
     reason: "ui_desktop::open gives each window its own app on macOS, Windows and Linux, and the shared host test checks that the opener hears one close event for its child and keeps its state. It stays No: no workflow opens two real windows."
-    done_steps: [macOS - open a second window, macOS - a native test checks the close event, Windows - open a second window]
-    open_steps: [Windows - a native test checks the close event, Linux - open a second window or popup, Linux - a native test checks the close event, Linux - set size and position, Linux - zoom, Linux - always on top and full screen, Linux - native move events, Linux - native resize events, Linux - native focus events]
+    done_steps: [macOS - open a second window, macOS - a native test checks the close event, Windows - open a second window, Linux - open a second window or popup, Linux - set size and position, Linux - zoom, Linux - always on top and full screen, Linux - native move events, Linux - native resize events, Linux - native focus events]
+    open_steps: [Windows - a native test checks the close event, Linux - a native test checks the close event]
   - id: ui-desktop-tray-menu
     area: frontend
     feature: "Icon in the system tray or menu bar"
@@ -4143,8 +4143,8 @@ rows:
     openrattle: "No"
     issue: 297
     reason: "stack/gpu loads a module of PTX through the CUDA driver, copies memory and launches its kernels from a Rattle program. CI has no GPU, so its hardware tests are run by hand."
-    done_steps: [load and copy and launch from a Rust program on Windows]
-    open_steps: [a run on Linux, the same from a Rattle program]
+    done_steps: [load and copy and launch from a Rust program on Windows, a run on Linux, the same from a Rattle program]
+    open_steps: [a workflow runs it on a GPU]
   - id: compute-launch-amd
     area: compute
     feature: "AMD: load a kernel, copy memory and launch it"
@@ -4473,8 +4473,8 @@ rows:
     openrattle: "No"
     issue: 22
     reason: "stack/gpu does it for NVIDIA through CUDA, and stack/vulkan through Vulkan. CI has no GPU, so both are run by hand."
-    done_steps: [NVIDIA - copies both ways from a Rust program on Windows]
-    open_steps: [NVIDIA - a run on Linux, NVIDIA - the same from a Rattle program, Other chips - the same for the other makers]
+    done_steps: [NVIDIA - copies both ways from a Rust program on Windows, NVIDIA - a run on Linux, NVIDIA - the same from a Rattle program]
+    open_steps: [Other chips - the same for the other makers]
   - id: compute-shared-memory
     area: compute
     feature: "Memory shared by the processor and the GPU, with no copy"
