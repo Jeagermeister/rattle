@@ -373,6 +373,7 @@ fn alike_at(w: &Walk, given: Operand, proposed: Operand, nth: u32) -> bool
     leads_to(w, made, source(w, given, nth))
 }
 
+/// Whether the operand is known to fill a full 64-bit word.
 fn is_word(w: &Walk, a: Operand) -> bool
     requires { WalkOk w.now × Live (out_of w.now) a }
     ensures { T result → IsWhole w.now a }
@@ -380,6 +381,9 @@ fn is_word(w: &Walk, a: Operand) -> bool
     w.t.values.known_of(a).fits(Width::W64)
 }
 
+/// Whether two full 64-bit operands have matching bytes at every position.
+///
+/// Returns false if either operand is not a full 64-bit word.
 pub fn agree(w: &Walk, given: Operand, proposed: Operand) -> bool
     requires { WalkOk w.now × Live (out_of w.now) given × Live (out_of w.now) proposed }
     ensures { T result → Alike w.now given proposed }
