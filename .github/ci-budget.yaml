@@ -37,7 +37,7 @@ matrix_parallel: 2
 # ci_slots.py lets in fewer runs for each of them, so that all stay within slots.
 # wide_runs: 0 switches this off.
 wide_parallel: 6
-wide_runs: 3
+wide_runs: 1
 wide_while: 5
 
 # Long jobs (over long_minutes) of pull requests at once: long_jobs while test
