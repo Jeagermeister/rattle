@@ -406,9 +406,10 @@ fn may_push(op: Op, from: u32, here: Mark, next: Mark) -> bool
 /// Whether `op` may appear at this item for the marks and frame around it.
 ///
 /// Checks the operation against the current stance: framed or either-stance code may follow the
-/// plan (and framed code may also pop), bare code may shift `rsp`, close the frame, or push, and
-/// a stacking run may only continue with its matching pop or push. `named` holds locations that
-/// name `rsp`, which bare and either-stance code must not disturb.
+/// plan (and framed code may also pop), bare code may close the frame before an exit, use a
+/// frame-relative operand that can be shifted, or push, and a stacking run may only continue
+/// with its matching pop or push. Either-stance code rejects any operation that names `rsp`.
+/// `named` is scratch space that `names_rsp` fills with an operation's reads and writes.
 fn may_operate(
     red_zone: u32,
     items: &[Item],
@@ -466,8 +467,9 @@ fn may_operate(
 /// Whether `item` at `index` is allowed by the plan and the graph around it.
 ///
 /// Checks labels, jumps, calls, and instructions against the marks from `plan`, using `graph` for
-/// callee stack needs and `named` for operations that touch `rsp`. Control-flow and return
-/// instructions that leave the frame unchanged are accepted here.
+/// callee stack needs and `named` for operations that touch `rsp`. The `Inst::Ret`, `Inst::JmpTo`,
+/// and `Inst::Ud2` variants are accepted unconditionally here; direct jumps are checked separately
+/// through `reaches`.
 fn fits(
     red_zone: u32,
     graph: &Graph,
