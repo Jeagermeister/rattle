@@ -340,7 +340,7 @@ fn resolve_scalar(index: u16) -> Raw
     Raw::Number(4 * index as u128 + CONSTANT as u128)
 }
 
-/// Looks up a plain function in the frame's plain table and encodes its
+/// Looks up a type with no parameters in the frame's plain table and encodes its
 /// assigned constant-register slot as a raw number. The id must be present
 /// in the frame's plain table.
 fn resolve_plain(frame: &Frame, id: ItemId) -> Raw
