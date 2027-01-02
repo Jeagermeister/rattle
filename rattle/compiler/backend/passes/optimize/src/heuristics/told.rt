@@ -615,7 +615,7 @@ impl Run {
     }
 }
 
-/// Reports whether this statement itself may write through memory; callers must inspect nested statements separately.
+/// Reports whether this statement is a store, call, or bulk operation. Vector stores (`MaskedStore`, `Scatter`) are not counted, and nested statements must be inspected separately.
 fn may_write(statement: &Statement<'_>) -> bool {
     matches!(
         statement,
