@@ -442,7 +442,7 @@ impl<'a> Sides<'a> {
         Some(origin_at(self.origins, position))
     }
 
-    /// Errors when `named` cannot be used under its id: `SameId` if this id is already declared, or `NoMain` if it is the build's main function but does not return a status.
+    /// Errors when `named` cannot be used under its id: `SameId` if this id is already declared, or `NoMain` if it is the build's main function but is not a valid entry point (it must take no parameters or generics and return a `u8` status).
     #[never_panics]
     fn check_id(&self, named: &Named<PackedFunction>) -> Result<(), BuildError>
         ensures { IfOk result (λ _. SuitsItsId self.now named.now) }
@@ -480,7 +480,7 @@ fn left_out(crates: &[Unit], id: ItemId) -> BuildError {
     BuildError::Missing(id)
 }
 
-/// Returns the item ids reached by following `declaration`: for a kept type or impl, the ids named in its generics (and methods for an impl); for a static or thread local, the declaration's own id and any ids named by a static's initial value and heads.
+/// Returns the item ids reached by following `declaration`: for a kept type or impl, the ids named in its generics (and methods for an impl); for a static or thread local, the declaration's own id; a static also adds function ids named in its initial value and, when that value holds a table, its static heads.
 #[never_panics]
 fn led_to_by(id: ItemId, is_kept: bool, declaration: Declaration<'_>) -> Vec<ItemId>
     ensures { result ≡ led_to_by id is_kept declaration }
@@ -535,7 +535,7 @@ fn origin_at(origins: &[Origin], position: usize) -> &Origin
     &origins[position]
 }
 
-/// Returns `true` unless `named` is the build's `main` item and its function does not return a status.
+/// Returns `true` unless `named` is the build's `main` item and is not a valid entry point (it must take no parameters or generics and return a `u8` status).
 #[never_panics]
 fn is_fit_if_main(main: ItemId, named: &Named<PackedFunction>) -> bool
     ensures { result ≡ true → named.now.id ≡ main → ReturnsStatus named.now.item }
