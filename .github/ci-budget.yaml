@@ -16,7 +16,8 @@
 slots: 24
 
 # Test runs of pull requests (antt.yml) that may be waiting or running at
-# once. Each holds at most matrix_parallel stack parts and three more jobs. A run
+# once. Each holds at most matrix_parallel stack parts and three more jobs, and
+# a few hold more parts (wide_parallel); while they do, fewer runs are let in. A run
 # with nothing left but Mac jobs and ci-ok does not count, here and below.
 pr_runs: 11
 # How many of those are kept for people who are not maintainers: a
@@ -30,6 +31,14 @@ author_runs: 5
 # to stay within slots, so each run takes two parts at a time: a wide pull
 # request takes more rounds.
 matrix_parallel: 2
+# While few test runs are going, a pull request with more parts than that takes
+# idle machines: wide_parallel parts at once, in at most wide_runs runs, and only
+# if at most wide_while test runs are going when it decides, itself included.
+# ci_slots.py lets in fewer runs for each of them, so that all stay within slots.
+# wide_runs: 0 switches this off.
+wide_parallel: 6
+wide_runs: 3
+wide_while: 5
 
 # Long jobs (over long_minutes) of pull requests at once: long_jobs while test
 # runs wait, long_jobs_idle when none does. They start only once the tests passed on the head.

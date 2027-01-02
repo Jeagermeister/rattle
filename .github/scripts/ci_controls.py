@@ -900,10 +900,10 @@ CONTROLS = [
     (S, 'if own >= limits["author_runs"]:', 'if own > limits["pr_runs"]:',
      "test_ci_slots", "test_one_pusher_starts_no_more_than_their_share"),
     # Maintainers' pushes take the slot kept for everyone else.
-    (S, 'room = limits["pr_runs"] - (limits["contributor_runs"] if core else 0)', 'room = limits["pr_runs"]',
+    (S, 'room = places(limits, wide) - (limits["contributor_runs"] if core else 0)', 'room = places(limits, wide)',
      "test_ci_slots", "test_maintainers_leave_a_slot_for_everyone_else"),
     # The pump gives maintainers' waiting runs the last slot too.
-    (S, 'core_going >= limits["pr_runs"] - limits["contributor_runs"])]', 'core_going >= limits["pr_runs"])]',
+    (S, 'core_going >= room - limits["contributor_runs"])]', 'core_going >= room)]',
      "test_ci_slots", "test_maintainers_never_take_the_last_slot"),
     # The pump spends the hour's last API requests, and trusted-base is red without an answer.
     (S, 'if core.get("remaining", 0) >= limits["spare_requests"]:', 'if True:',
@@ -943,7 +943,8 @@ CONTROLS = [
                        "test_the_pump_fills_the_slot_of_a_run_with_only_a_mac_left",
                        "test_failed_tests_do_not_hold_back_long_jobs")),
     # The admit step counts by a rule of its own.
-    (S, 'in_the_way(runs["workflow_runs"], jobs_of), limits)', 'runs["workflow_runs"], limits)',
+    (S, 'going = in_the_way([r for r in runs["workflow_runs"] if r["id"] != int(env["GITHUB_RUN_ID"])], jobs_of)',
+     'going = [r for r in runs["workflow_runs"] if r["id"] != int(env["GITHUB_RUN_ID"])]',
      "test_ci_slots", "test_a_run_with_only_mac_jobs_left_takes_no_slot"),
     # A cancelled job beside a failed one makes the pump start failed tests again, for ever.
     (S, 'return "no-machine" if cancelled and not failed else "real"', 'return "no-machine" if cancelled else "real"',
@@ -996,6 +997,41 @@ CONTROLS = [
     ("workflows/welcome.yml", "  group: welcome-${{ github.event_name }}-${{ github.event.issue.number }}\n",
      "  group: welcome-${{ github.event_name }}\n",
      "test_ci_slots", "test_each_issue_is_greeted_in_its_own_line_by_a_step_of_ours"),
+    # Two runs that decide at the same moment both take the last idle machines.
+    (S, "(said.count(None) if settled <= limits[" '"wide_while"] else 0)', "0",
+     "test_ci_slots", ("test_runs_that_decide_at_once_never_take_more_than_there_is",
+                       "test_a_run_that_has_not_decided_counts_until_it_cannot_take_more",
+                       "test_many_runs_that_start_at_once_leave_no_slot_empty")),
+    # A wide run whose jobs GitHub does not tell counts as any other, and its machines are given away.
+    (S, "unclear = sum(not j for j in jobs) + (", "unclear = (",
+     "test_ci_slots", ("test_a_run_that_has_not_decided_counts_until_it_cannot_take_more",
+                       "test_many_runs_that_start_at_once_leave_no_slot_empty",
+                       "test_other_runs_whose_jobs_cannot_be_read_count_as_wide")),
+    # Machines are kept for more wide runs than there may be, and slots stay empty while pull requests wait.
+    (S, 'min(unclear, max(0, limits["wide_runs"] - said.count(True)))', "unclear",
+     "test_ci_slots", "test_many_runs_that_start_at_once_leave_no_slot_empty"),
+    # Every new run beside fifteen others waits while one of those has not decided.
+    (S, "if settled <= limits[" '"wide_while"] else 0', "if True else 0",
+     "test_ci_slots", "test_a_run_that_has_not_decided_counts_until_it_cannot_take_more"),
+    # Idle machines are given out while many runs are going, or to more runs than the budget says.
+    (S, '    if len(others) + 1 > limits["wide_while"]:', '    if len(others) + 1 > limits["pr_runs"]:',
+     "test_ci_slots", ("test_only_a_run_with_many_parts_while_few_are_going",
+                       "test_a_run_that_cannot_be_wide_asks_for_next_to_nothing")),
+    (S, '    if wide >= limits["wide_runs"]:', '    if wide > limits["wide_runs"]:',
+     "test_ci_slots", ("test_only_a_run_with_many_parts_while_few_are_going", "test_no_more_wide_runs_than_the_budget",
+                       "test_runs_that_decide_at_once_never_take_more_than_there_is",
+                       "test_other_runs_whose_jobs_cannot_be_read_count_as_wide")),
+    # The machines of the wide runs are given away a second time, by the slot step or by the pump.
+    (S, "room = places(limits, wide) - (", "room = places(limits, 0) - (",
+     "test_ci_slots", ("test_wide_runs_leave_fewer_slots", "test_the_step_leaves_the_machines_of_wide_runs")),
+    (S, "    room = places(limits, wide)\n", "    room = places(limits, 0)\n",
+     "test_ci_slots", ("test_the_pump_leaves_the_machines_of_wide_runs", "test_a_pass_of_the_pump_counts_the_wide_runs")),
+    (S, ' - limits["long_jobs_idle"] - more) //', ' - limits["long_jobs_idle"]) //',
+     "test_ci_slots", ("test_all_runs_together_stay_within_the_slots", "test_wide_runs_leave_fewer_slots",
+                       "test_the_step_leaves_the_machines_of_wide_runs", "test_the_pump_leaves_the_machines_of_wide_runs",
+                       "test_a_pass_of_the_pump_counts_the_wide_runs", "test_a_budget_with_too_many_wide_runs_is_refused")),
+    (S, "                  maybe_wide(going, jobs_of, limits, now))\n", "                  0)\n",
+     "test_ci_slots", "test_a_pass_of_the_pump_counts_the_wide_runs"),
     # The repo checks start beside the slot step, on a run that is sent back.
     (ANTT, "    needs: changes\n    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.result == 'success') }}\n", "",
      "test_ci_slots", "test_the_tree_keeps_to_its_budget"),

@@ -236,7 +236,8 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.result == 'success') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Twice the slowest run that passed, which took 19 minutes.
+    timeout-minutes: 40
     permissions:
       contents: read
     steps:
