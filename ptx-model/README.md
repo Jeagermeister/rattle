@@ -131,7 +131,7 @@ V13.3.33):
 ## The PTX that `emit_ptx` writes
 
 The models above are of kernels written by hand. `emitted/vector_add.ptx` is what `emit_ptx` (#297) wrote for the
-`vector_add` of `rattle/tests/ptx/device/lib.rt`, and the theorem `vector_add` of `PTXModel/EmittedVectorAddProof.lean`
+`vector_add` of `rattle/tests/ptx/kernels/lib.rt`, and the theorem `vector_add` of `PTXModel/EmittedVectorAddProof.lean`
 is about that text:
 
 > For every memory and every launch whose three arrays start at multiples of 4 and whose result is apart from its

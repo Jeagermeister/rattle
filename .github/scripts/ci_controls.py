@@ -356,9 +356,12 @@ CONTROLS = [
      "test_claim", "test_documentation_issues_have_a_larger_limit_and_are_counted_apart"),
     # Every claim is read each day, also the ones that somebody wrote on an hour ago.
     ("scripts/stale_claims.py", 'when(issue["updated_at"]) >= NOTICE', 'when(issue["updated_at"]) >= NOTICE * 0',
-     "test_stale_claims", "test_only_an_issue_left_alone_is_read"),
+     "test_stale_claims", ("test_only_an_issue_left_alone_is_read", "test_what_others_write_holds_a_quiet_claim_for_a_week_at_most")),
     # What others write on an issue holds a quiet claim for ever.
-    ("scripts/stale_claims.py", "return now.weekday() == 0 or now", "return now",
+    ("scripts/stale_claims.py", "return issue[\"number\"] % 7 == now.weekday() or now", "return now",
+     "test_stale_claims", "test_what_others_write_holds_a_quiet_claim_for_a_week_at_most"),
+    # One run reads every claim, and uses up the requests of all workflows.
+    ("scripts/stale_claims.py", "issue[\"number\"] % 7 == now.weekday()", "now.weekday() == 0",
      "test_stale_claims", "test_what_others_write_holds_a_quiet_claim_for_a_week_at_most"),
     # The code's limit of claims moves and the documents keep the old one.
     ("scripts/claim.py", "DOCS_LIMIT = 300 ", "DOCS_LIMIT = 30 ",
@@ -532,6 +535,10 @@ CONTROLS = [
     ("scripts/plan.py", "if len(rows) < ISSUES_READ else None", "if rows else None",
      "test_plan.Plan.test_a_full_snapshot_of_the_issues_proves_no_number_missing",
      "test_a_full_snapshot_of_the_issues_proves_no_number_missing"),
+    # The daily check reads only the newest issues again, so an old one that is closed stays a goal.
+    ("workflows/plan-drift.yml", 'gh issue list --state all --limit 20000 --json number,state > "$RUNNER_TEMP', 'gh issue list --state all --limit 5000 --json number,state > "$RUNNER_TEMP',
+     "test_plan.Plan.test_the_daily_check_reads_as_many_issues_as_the_script_expects",
+     "test_the_daily_check_reads_as_many_issues_as_the_script_expects"),
     # A link to another repository's issue counts as ours.
     ("scripts/plan.py", 'OTHER_LINK.sub("", sentence)', "sentence",
      "test_plan.Plan.test_a_sentence_that_only_names_a_closed_issue_is_fine",

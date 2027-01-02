@@ -76,7 +76,7 @@ into a folder `python` beside `cargo-rattle.cmd`, which it looks for first (10 M
 `new`, `init`, `build`, `run`, `check` and `clean` need no Bazel and no checkout of this
 repository. They need the compiler as a package that anyone can download: a folder with `rattle`
 (`rattle.exe` on Windows) and `std/`, the standard library already compiled
-(`rattle/bootstrap/release.sh` makes them; the packages are `rattle-x86_64-linux.tar.gz` and
+([`tools/install/package.sh`](../../tools/install/package.sh) makes the one for Linux; the packages are `rattle-x86_64-linux.tar.gz` and
 `rattle-x86_64-windows.zip`). Unpack it anywhere and:
 
 ```console

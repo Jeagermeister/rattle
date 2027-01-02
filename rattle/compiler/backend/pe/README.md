@@ -1,6 +1,6 @@
 # pe
 
-Writes a PE32+ executable (a Windows `.exe`) for x86-64: the counterpart of the ELF writer in `../link`, for step 3 of `rfcs/0190-windows-target.md`. Nothing calls it yet, so no build changes.
+Writes a PE32+ executable (a Windows `.exe`) for x86-64: the counterpart of the ELF writer in `../link`, for step 3 of `rfcs/0190-windows-target.md`. [The Windows backend](../windows/src/image.rt) calls `src/mapped.rt` for the image that it writes. Only the programs of `hello/` and `sample/` call `write`.
 
 | Part | What it does |
 |---|---|
@@ -10,7 +10,7 @@ Writes a PE32+ executable (a Windows `.exe`) for x86-64: the counterpart of the 
 | `pe_hash/` | a crate of its own, which is proved: SHA-256, and `put_own_hash`, which puts a file's hash into the file |
 | `src/imports.rt` | the `.idata` section: DLL names, function names, and the import address table (IAT) that code calls through |
 | `src/relocations.rt` | the `.reloc` section: one block of `IMAGE_REL_BASED_DIR64` entries for each page that holds an address |
-| `src/mapped.rt` | the headers and import tables of an image whose sections lie at the same offsets in the file as in memory, on pages: the form in which the linker can write its one layout as a PE. Nothing calls it yet |
+| `src/mapped.rt` | the headers and import tables of an image whose sections lie at the same offsets in the file as in memory, on pages: the form in which the linker writes its one layout as a PE, called by [the Windows backend](../windows/src/image.rt) |
 | `src/tests.rt` | `#[test]`s that read the output back at the offsets of the specification |
 | `specs/` | every byte that the writer makes, as functions in AnTT: see below |
 | `check/` | `check.sh`, `planted.sh` and the reader |
