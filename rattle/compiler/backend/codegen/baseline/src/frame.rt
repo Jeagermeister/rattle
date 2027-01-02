@@ -566,6 +566,8 @@ pub fn plus(address: Address, bytes: u32) -> Address
     at(address.base, address.offset + bytes as i32)
 }
 
+/// Returns the layout shape for a scalar (non-term) type. The caller must not
+/// pass a `Ty::Term`, and the layout must already contain a shape for this type.
 fn scalar_shape(ty: Ty, layouts: &Layouts<'_>) -> ShapeId
     requires { (index : ℕ) → ty ≢ Ty.Term index }
     ensures { (answers_of layouts.now).shape ty ≡ Some result }
