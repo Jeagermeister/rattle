@@ -1,4 +1,0 @@
-# What the languages example says in English.
-hello = Good morning
-hello.name = Good morning, {name}
-name = Your name
