@@ -308,7 +308,7 @@ class MainGateDispatch(unittest.TestCase):
         self.assertEqual(self.dispatched(["antt/crates/a.rs"]), ["antt.yml", "platforms.yml", "landing.yml"])
         self.assertEqual(self.dispatched(["antt/README.md", "antt/docs/a.rs"]), ["antt.yml"])
         self.assertEqual(self.dispatched([".github/workflows/landing.yml"]), ["antt.yml", "landing.yml"])
-        self.assertEqual(self.dispatched(["stack/a.rs"]), ["antt.yml", "stack-cloud.yml"])
+        self.assertEqual(self.dispatched(["tools/a.py"]), ["antt.yml"])
 
     def test_platforms_starts_for_the_files_that_the_bot_starts_it_for(self):
         text = (Path(B.__file__).parents[1] / "workflows" / "platforms.yml").read_text(encoding="utf-8")

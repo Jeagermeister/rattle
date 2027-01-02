@@ -11,7 +11,6 @@ from pathlib import Path
 from unittest import mock
 
 import pr_box
-from stack_scope import EXTERNAL_INPUTS
 from test_ci_queue import jobs, workflow_texts
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -41,7 +40,7 @@ class Ci:
     def __init__(self, files):
         self.jobs = jobs(workflow_texts()["antt.yml"])
         self.required = re.search(r"^    needs: \[(.+)\]$", self.jobs["ci-ok"], re.M)[1].split(", ")
-        self.outputs = {**C.stack_scope(files, "BASE"), **C.repo_scope(files)}
+        self.outputs = dict(C.repo_scope(files))
         for name, pattern in re.findall(r"echo \"(\w+)=\$\(touches '(.+)'\)\"", self.jobs["changes"]):
             self.outputs[name] = "true" if any(re.search(pattern, f) for f in files) else "false"
 
@@ -81,10 +80,9 @@ class Ci:
 
 
 class SameAsCi(unittest.TestCase):
-    CHANGES = ([".github/workflows/antt.yml"], [".github/scripts/stack_browser.py"], [".github/scripts/stack_scope.py"],
-               [".github/scripts/subjects.py"],
-               ["antt/lib/x.antt"], ["antt/crates/antt-text/src/lib.rs"], ["stack/ui-web/src/lib.rs"],
-               ["stack/postgres/src/lib.rt"], ["stack/cargo-rattle/cargo-rattle"], ["stack/README.md"], ["stack/test.sh"],
+    CHANGES = ([".github/workflows/antt.yml"], [".github/scripts/subjects.py"],
+               ["antt/lib/x.antt"], ["antt/crates/antt-text/src/lib.rs"], ["rattle/library/std/src/lib.rt"],
+               ["tools/cargo-rattle/cargo-rattle"], ["tools/rattle-std.sh"], ["tools/check.py"],
                ["docs/a.md"])
 
     def setUp(self):
@@ -100,7 +98,7 @@ class SameAsCi(unittest.TestCase):
     def test_the_unit_tests_and_planted_bugs_of_ci_are_those_of_here(self):
         # The same modules for the same change, on a runner and here: both ask repo_tests.py, and are compared word by word.
         asked = set()
-        for files in self.CHANGES + (["MISTAKES.yaml"], ["stack/controls.py", "stack/json/src/lib.rt"]):
+        for files in self.CHANGES + (["MISTAKES.yaml"], ["tools/compiler.sh", "rattle/library/core/src/lib.rt"]):
             ci = Ci(files).commands("repo-tests")
             steps = {s.name: (s.cwd, plain(s.cmd)) for s in C.repo_steps("BASE", "UP", files)}
             self.assertIn(steps["unit tests of the repo checks"], ci, files)
@@ -126,65 +124,15 @@ class SameAsCi(unittest.TestCase):
                 self.assertNotIn("continue-on-error", ci.jobs[step.job])
                 jobs_named.add(step.job)
             for step in here[tree:]:
-                for job in ("repo", "repo-tests", "antt", "stack", "stack-rattle"):
+                for job in ("repo", "repo-tests", "antt", "cargo-rattle"):
                     self.assertNotIn((step.cwd, plain(step.cmd)), ci.commands(job), f"{files}: {step.name}")
-        self.assertEqual(jobs_named, {"repo-tests", "antt", "stack", "stack-rattle"})
-
-    def test_every_folder_of_python_tests_in_stack_has_a_step(self):
-        folders = {p.parent.relative_to(ROOT).as_posix() for p in (ROOT / "stack").glob("*/tests/test_*.py")}
-        self.assertTrue(folders)
-        for folder in folders:
-            self.assertIn((".", ["python3", "-m", "unittest", "discover", "-s", folder]), Ci(["stack/test.sh"]).commands("stack"))
-
-    def test_external_stack_inputs_select_the_same_crates_here_and_in_ci(self):
-        for target, crate in EXTERNAL_INPUTS.items():
-            with self.subTest(target=target):
-                expected = Ci([f"stack/{crate}/src/lib.rt"]).outputs["stack_crates"].split()
-                self.assertIn(crate, expected)
-                command = ["stack/test.sh", *expected]
-                self.assertIn((".", command), Ci([target]).commands("stack-rattle"))
-                steps = C.steps_for([target], "BASE", "UP")
-                self.assertIn(("stack-rattle", command), [(step.job, plain(step.cmd)) for step in steps])
-
-    def test_another_emitted_ptx_does_not_select_stack(self):
-        target = next(path for path, folder in EXTERNAL_INPUTS.items() if folder == "gpu")
-        files = [Path(target).with_name("group.ptx").as_posix()]
-        ci = Ci(files)
-        self.assertEqual(ci.outputs["stack"], "false")
-        self.assertEqual(ci.outputs["stack_crates"], "")
-        self.assertEqual(ci.commands("stack-rattle"), [])
-        self.assertFalse(any(step.job == "stack-rattle" for step in C.steps_for(files, "BASE", "UP")))
-
-    def test_stack_node_tests_run_here_and_in_ci(self):
-        command = ["node", "--test", "stack/*/test_*.mjs"]
-        # With no file to run, node ends green.
-        self.assertTrue(list(ROOT.glob(command[-1])))
-        for path in ("stack/ui-live/src/live.js", "stack/ui-live/test_live.mjs"):
-            with self.subTest(path=path):
-                steps = C.steps_for([path], "BASE", "UP")
-                self.assertIn(("stack", command), [(s.job, s.cmd) for s in steps])
-                self.assertIn((".", command), Ci([path]).commands("stack"))
+        self.assertEqual(jobs_named, {"repo-tests", "antt", "cargo-rattle"})
 
     def test_every_command_of_the_build_job_runs_here(self):
         here = words(C.antt_steps([]))
         for cmd in ("cargo build --release -p antt -p antt-core", "antt_std_check.py", "first_proof.py"):
             self.assertIn(cmd, self.jobs["antt"])
             self.assertIn(cmd, here)
-
-    def test_every_stack_test_of_ci_runs_here(self):
-        here = words(C.stack_steps(["stack/test.sh"], "BASE"))
-        for path in re.findall(r"stack/[\w./-]+", self.jobs["stack"].split("steps:")[1]):
-            if not path.endswith("/"):
-                self.assertIn(path, here)
-
-    def test_the_browser_tests_of_ci_run_here(self):
-        self.assertIn("stack_browser.py $TESTS", self.jobs["stack"])
-        files = ["stack/ui-pwa/src/lib.rt"]
-        scope = C.stack_scope(files, "BASE")
-        for wanted in ("ui-pwa/test.py ui-web/test.py", ""):  # (which ones: test_stack_scope.py)
-            with mock.patch.object(C, "stack_scope", return_value={**scope, "stack_browser": wanted}):
-                steps = [s.cmd for s in C.stack_steps(files, "BASE") if s.name == "browser tests"]
-            self.assertEqual([step[-2:] for step in steps], [wanted.split()] if wanted else [])
 
 
 class ShellSyntax(unittest.TestCase):
@@ -241,11 +189,11 @@ class Scope(unittest.TestCase):
         self.assertNotIn("planted CI bugs are caught", names)
         self.assertIn("planted CI bugs are caught", self.names(".github/scripts/plan.py"))
 
-    def test_antt_and_stack_changes_add_their_own(self):
+    def test_antt_and_cargo_rattle_changes_add_their_own(self):
         self.assertIn("release build", self.names("antt/lib/x.antt"))
         self.assertIn("cargo test -p antt-text", self.names("antt/crates/antt-text/src/lib.rs"))
-        self.assertNotIn("release build", self.names("stack/ui/src/lib.rt"))
-        self.assertIn("stack crate tests", self.names("stack/ui/src/lib.rt"))
+        self.assertNotIn("release build", self.names("tools/cargo-rattle/cargo-rattle"))
+        self.assertIn("cargo rattle", self.names("tools/cargo-rattle/cargo-rattle"))
 
     def test_quick_leaves_the_builds_out(self):
         self.assertNotIn("release build", self.names("antt/lib/x.antt", quick=True))
@@ -346,13 +294,13 @@ class Report(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(pr_box.named(said), ["0123456789ab"])
 
-    def test_before_ci_runs_no_stack_step(self):
-        code, said = self.run_main(0, "--before-ci", files="stack/ui-web/src/lib.rs")
+    def test_before_ci_leaves_cargo_rattle_to_ci(self):
+        code, said = self.run_main(0, "--before-ci", files="tools/cargo-rattle/cargo-rattle")
         self.assertEqual((code, pr_box.named(said)), (0, ["0123456789ab"]))
         self.assertIn("`tools/check.py --before-ci` passed at", said)
         self.assertEqual(self.ran, [c.name for c in C.tree_checks.CHECKS if not c.warns and not C.tree_checks.missing(c, "UP")]
                          + ["no key or token in a commit"])
-        self.assertRegex(said, "left to the pull request's CI: unit tests of the repo checks, .*stack crate tests, .*cargo rattle")
+        self.assertRegex(said, "left to the pull request's CI: unit tests of the repo checks, .*cargo rattle")
 
     def test_before_ci_runs_what_no_job_of_ci_runs(self):
         with mock.patch.object(C.shutil, "which", lambda name: name), mock.patch.object(C.tree_checks, "missing", lambda *_: None):
