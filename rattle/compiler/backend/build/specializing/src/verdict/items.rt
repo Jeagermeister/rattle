@@ -336,8 +336,8 @@ impl<'a, 'c> Items<'a, 'c> {
         }
     }
 
-    /// Checks that every function id in `ids` is known, either as a crate
-    /// function (in `self.functions`) or in the changed set.
+    /// Checks that every id in `ids` is a function of the crates or in the
+    /// changed set.
     fn check_functions(&self, ids: &[ItemId]) -> Result<(), BuildError>
         ensures { IfOk result λ _. Every (IsThere self.now) ids.now }
     {
@@ -347,8 +347,7 @@ impl<'a, 'c> Items<'a, 'c> {
         Ok(())
     }
 
-    /// Checks that one function id is known: it must identify a crate function
-    /// or be in the changed set.
+    /// Checks that one id is a function of the crates or in the changed set.
     fn check_function(&self, id: ItemId) -> Result<(), BuildError>
         ensures { IfOk result λ _. IsThere self.now id }
     {
@@ -362,7 +361,7 @@ impl<'a, 'c> Items<'a, 'c> {
     }
 
     /// Collects the packed function descriptors for the versions in `shares`
-    /// that should be kept in the build.
+    /// that are kept and not direct.
     pub(crate) fn packed_versions(&self, shares: &[Share]) -> Vec<Named<PackedFunction>>
         ensures { HasPacked self.now (versions_of shares.now) result }
     {
@@ -373,8 +372,8 @@ impl<'a, 'c> Items<'a, 'c> {
         packed
     }
 
-    /// Appends the packed descriptors for each version in `versions` to
-    /// `out`, skipping versions whose id is not kept or that are direct.
+    /// Appends the packed descriptor of each version in `versions` that is
+    /// kept and not direct.
     fn add_packed(&self, versions: &[Version], out: &mut Vec<Named<PackedFunction>>)
         ensures keeps { AreAmong out.old out.new }
         ensures adds { HasPacked self.now versions.now out.new }
