@@ -92,7 +92,7 @@ class SameAsCi(unittest.TestCase):
 
     def test_every_repo_check_of_ci_runs_here(self):
         here = C.steps_for([".github/workflows/antt.yml"], "BASE", "UP")
-        self.assertLessEqual(scripts(self.jobs["repo"]) - {"tree_checks.py"}, scripts(words(here)))
+        self.assertLessEqual(scripts(self.jobs["repo"] + self.jobs["repo-tests"]) - {"tree_checks.py"}, scripts(words(here)))
         for check in C.tree_checks.CHECKS:  # one only warns, on a pull request and on main
             self.assertEqual(check.name in [s.name for s in here], not check.warns, check.name)
         self.assertIn("repo_tests.py run test_", words(here))
@@ -101,7 +101,7 @@ class SameAsCi(unittest.TestCase):
         # The same modules for the same change, on a runner and here: both ask repo_tests.py, and are compared word by word.
         asked = set()
         for files in self.CHANGES + (["MISTAKES.yaml"], ["stack/controls.py", "stack/json/src/lib.rt"]):
-            ci = Ci(files).commands("repo")
+            ci = Ci(files).commands("repo-tests")
             steps = {s.name: (s.cwd, plain(s.cmd)) for s in C.repo_steps("BASE", "UP", files)}
             self.assertIn(steps["unit tests of the repo checks"], ci, files)
             controls = [words for _, words in ci if "ci_controls.py" in " ".join(words)]

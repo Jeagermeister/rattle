@@ -558,8 +558,15 @@ CONTROLS = [
      "        run: python3 -B ../.github/scripts/first_proof.py target/release/antt || true\n",
      "test_check.SameAsCi", "test_ci_runs_what_check_runs"),
     # The job that runs them can be red and ci-ok still green.
-    (ANTT, "needs: [changes, antt, stack, stack-rattle, repo]", "needs: [changes, antt, stack-rattle, repo]",
+    (ANTT, "needs: [changes, antt, stack, stack-rattle, repo, repo-tests]", "needs: [changes, antt, stack-rattle, repo, repo-tests]",
      "test_check.SameAsCi", "test_ci_runs_what_check_runs"),
+    # The tests of the CI scripts can be red and ci-ok still green.
+    (ANTT, "needs: [changes, antt, stack, stack-rattle, repo, " "repo-tests]", "needs: [changes, antt, stack, stack-rattle, repo]",
+     "test_ci_queue", "test_the_required_checks_always_report"),
+    # They start on a pull request whose quick checks failed.
+    (ANTT, "    name: repo checks (tests of the CI scripts)\n    needs: [changes, repo]\n",
+     "    name: repo checks (tests of the CI scripts)\n    needs: [changes]\n",
+     "test_pr_box", "test_the_long_jobs_of_a_pull_request_wait_for_the_quick_checks"),
     # --before-ci leaves out a step that no job of CI runs.
     (CHECK, '"--all", "--check"], "antt", cargo)', '"--all", "--check"], "antt", cargo, job="antt")',
      "test_check.SameAsCi", "test_ci_runs_what_check_runs"),
