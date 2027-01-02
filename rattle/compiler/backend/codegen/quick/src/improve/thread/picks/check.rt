@@ -321,7 +321,7 @@ impl<'a> Pick<'a> {
         value == ANY && name == ANY || self.renames(value, name)
     }
 
-    /// Whether `aim` needs no value, or the root already reads the span variable for it.
+    /// Whether `aim` is zero, or the `Get` named by `aim` reads the span variable.
     fn is_settled(&self, aim: Value) -> bool
         requires { IsAt self.now }
         ensures { IsTrue result → IsSettled self.now aim }
@@ -364,8 +364,8 @@ impl<'a> Pick<'a> {
         }
     }
 
-    /// Whether `op` at `position` is a renamed copy of its original step with the same
-    /// shape and a last use that still falls inside the span.
+    /// Whether the planned twin of `op` at `position` is a renamed copy of it with the
+    /// same shape and a last use that still falls inside the span.
     fn is_copy(&self, position: u32, op: Op) -> bool
         requires {
             IsAt self.now
