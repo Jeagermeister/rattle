@@ -731,8 +731,8 @@ impl Shopper {
         }
     }
 
-    /// Records a wanted record as bought once, adding its exposed instance when the record is copied.
-    /// Repeated calls for the same record do not add it again.
+    /// When the record is copied, records its ID as bought once and adds its exposed instance.
+    /// Repeated calls for the same copied record do not add it again.
     #[never_panics]
     fn note_bought(
         &mut self,
@@ -775,7 +775,7 @@ fn term_count(terms: &Terms<'_>, callee: TermId, most: u32) -> u32
     count
 }
 
-/// Appends the known type arguments of `term` to `out`.
+/// Appends the known arguments of `term` to `out`.
 #[never_panics]
 fn add_arguments(terms: &Terms<'_>, term: TermId, out: &mut Vec<TermId>)
     requires { (term < length terms.now.nodes) × AreBelow out.old (length terms.now.nodes) }
