@@ -230,7 +230,7 @@ enforcement:
   - test:.github/scripts/test_support_matrix.py::test_the_chip_tables_compare_the_same_columns_row_by_row
   ci-job-outgrows-its-timeout:
   - test:.github/scripts/test_ci_controls.py::test_controls_run_beside_each_other_and_are_told_in_order
-  - test:.github/scripts/test_stack_controls.py::test_the_matrix_has_a_part_for_every_300_controls
+  - test:.github/scripts/test_stack_controls.py::test_the_matrix_grows_with_the_time_that_the_controls_take
   ci-queue-grew-unbounded:
   - workflow:.github/workflows/ci-sweep.yml::Sweep
   - gate:.github/scripts/ci_queue.py
