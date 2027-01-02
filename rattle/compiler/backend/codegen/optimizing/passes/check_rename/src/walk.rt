@@ -699,6 +699,9 @@ fn end_switch(
     otherwise(st, entries, source.nblocks, rest, rest2);
 }
 
+/// Compares the block terminators of `source` and `target` and records in `st` whether their
+/// control flow and values match, marking `st.differ` when the terminators differ in shape or
+/// their operands or successor edges do not agree.
 fn end(st: &mut State, entries: &Entries, source: &Func, target: &Func, term: &Term, term2: &Term)
     requires { StateFit st.old × EntriesOk entries.now source.now.nblocks }
     ensures {
