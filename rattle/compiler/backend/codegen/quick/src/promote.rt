@@ -575,7 +575,7 @@ fn note_objects(levels: &mut Table<u32>, b: &Builder, op: Op)
 
 /// Raises the level for the frame object behind `pointer` to `level`, if it is a `Frame` op.
 #[inline(always)]
-fn note_object(levels: &mut Table<u32>, b: &mut Builder, pointer: Value, level: u32)
+fn note_object(levels: &mut Table<u32>, b: &Builder, pointer: Value, level: u32)
     requires {
         IsIndexed b.now × ValueExists b.now pointer × (length levels.old ≡ length b.now.objects)
     }
