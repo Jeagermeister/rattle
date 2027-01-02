@@ -727,8 +727,9 @@ fn add_cells(b: &mut Builder, it: Accesses, words: u32)
     }
 }
 
-/// Creates one or two variables for word `word`, splitting a halved 8-byte word into two
-/// 4-byte slots and marking whole or split slots as float-capable when accessed as floats.
+/// Creates one variable for word `word`, or two 4-byte ones when the word is halved. A variable
+/// is a float one when the object is kept as whole vectors, or when a float of the variable's own
+/// size is read or written there.
 #[inline(always)]
 fn add_word(b: &mut Builder, it: Accesses, word: u32)
     requires { IsIndexed b.old }
