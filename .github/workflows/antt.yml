@@ -59,6 +59,8 @@ jobs:
       stack_controls: ${{ steps.diff.outputs.stack_controls }}
       stack_parts: ${{ steps.diff.outputs.stack_parts }}
       stack_browser: ${{ steps.diff.outputs.stack_browser }}
+      # The attempt of this run that takes idle machines, or nothing (ci_slots.py widen).
+      stack_wide: ${{ steps.width.outputs.wide }}
       # Which unit tests of the repo checks run, and whose planted bugs (repo_tests.py); "none" for none.
       repo_tests: ${{ steps.diff.outputs.repo_tests }}
       repo_controls: ${{ steps.diff.outputs.repo_controls }}
@@ -165,6 +167,20 @@ jobs:
           # ran on each push to main, three machine-hours a merge, to test again what
           # the pull request had tested; now main-whole.yml asks for all of them once a day.
           printf '%s\n' "$files" | python3 -B .github/scripts/stack_scope.py --base "$BASE" ${passed:+--passed $passed} >> "$GITHUB_OUTPUT"
+      - id: width
+        name: Whether idle machines are free for a run with many parts (ci_slots.py)
+        if: github.event_name == 'pull_request' && steps.diff.outputs.stack == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PARTS: ${{ steps.diff.outputs.stack_parts }}
+        run: |
+          # The base's copy, as above. Without an answer the run takes as many machines as any other.
+          python3 -B "$RUNNER_TEMP/slots/scripts/ci_slots.py" widen || echo "::notice::the base's ci_slots.py can't widen a run yet"
+      # Other runs read in the list of jobs whether this step ran.
+      - name: This run takes idle machines too (ci_slots.py)
+        if: steps.width.outputs.wide
+        run: echo "The library tests of this run take more machines at once (wide_parallel in .github/ci-budget.yaml)."
       - id: rattle
         name: The systems that stack/ is built for with Rattle (.github/rattle-compiler.json)
         run: python3 -B .github/scripts/rattle_compiler.py matrix >> "$GITHUB_OUTPUT"
@@ -217,11 +233,11 @@ jobs:
     # no two jobs run the same part, and job-total is the number of parts.
     # One part for every 300 controls in scope: the changed crates' and their
     # dependents', and all of them in a whole run (.github/scripts/stack_scope.py).
-    # Six parts hold a machine at once (.github/ci-budget.yaml), so one push
-    # never takes every machine there is.
+    # Two parts hold a machine at once, and six in a run that found idle machines
+    # (.github/ci-budget.yaml), so one push never takes every machine there is.
     strategy:
       fail-fast: false
-      max-parallel: 2   # .github/ci-budget.yaml matrix_parallel
+      max-parallel: ${{ needs.changes.outputs.stack_wide == github.run_attempt && 6 || 2 }}   # wide_parallel, matrix_parallel
       matrix:
         part: ${{ fromJSON(needs.changes.outputs.stack_parts) }}
     steps:
