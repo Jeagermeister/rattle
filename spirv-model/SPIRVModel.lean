@@ -2,6 +2,8 @@
 -- SPDX-License-Identifier: Apache-2.0
 import SPIRVModel.Kernel
 import SPIRVModel.Group
+import SPIRVModel.GroupEmit
+import SPIRVModel.GroupKernels
 import SPIRVModel.GroupTests
 import SPIRVModel.RaceCheck
 import SPIRVModel.RaceCheckTests
