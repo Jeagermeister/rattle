@@ -451,7 +451,7 @@ impl Tables {
         older
     }
 
-    /// The bit for this group's crossing fact, or zero when the fact is local.
+    /// The bit for this group's assigned crossing fact, or zero when it has no crossing bit.
     fn bit_of(&self, g: u16) -> u64 {
         let group = self.groups[g as usize % GROUPS];
         if (group.fact as usize) < CROSSING {
@@ -503,7 +503,7 @@ impl Tables {
         crossing as usize <= CROSSING
     }
 
-    /// The crossing facts wanted at the start of each block that can follow `b`.
+    /// The crossing facts wanted at the start of any block that can follow `b`.
     fn after(&self, f: &Func, b: usize) -> u64
         requires { Good f.now × (b < f.now.nblocks) }
     {
@@ -515,7 +515,7 @@ impl Tables {
         wanted
     }
 
-    /// Gives each kept group whose crossing flag matches `crossing` a fresh word register and records its state.
+    /// Gives each non-dropped group whose crossing flag matches `crossing` a fresh word register and records its state.
     fn name_words(&mut self, out: &mut Func, crossing: bool)
         requires { Sized out.old }
         ensures { Sized out.new }
@@ -534,7 +534,7 @@ impl Tables {
         }
     }
 
-    /// Clears fact numbers, then records the crossing facts each block needs and makes.
+    /// Clears fact numbers and scans blocks to mark groups that cross a block boundary; `spread` numbers facts and records the bitsets.
     fn note_crossing(&mut self, f: &Func)
         requires { Good f.now }
     {
