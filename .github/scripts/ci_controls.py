@@ -241,6 +241,9 @@ CONTROLS = [
     ("scripts/tracked_binaries.py", "if what and size > EXECUTABLE:", "if what and size > LARGEST:",
      "test_tracked_binaries", ("test_a_large_executable_is_refused", "test_a_staged_build_output_fails_and_is_named",
                                 "test_one_git_process_reads_every_large_file")),
+    # In a clone made with --filter, git fetches each file that is not there, one at a time (MISTAKES.yaml partial-clone-fetched-file-by-file).
+    ("scripts/tracked_binaries.py", ' and not (partial and tag == b"S")', "",
+     "test_tracked_binaries", "test_a_clone_without_some_files_fetches_none_of_them"),
     # The tracked-binary check leaves the one list of quick checks, so a build output
     # committed with --no-verify lands unnoticed (MISTAKES.yaml build-output-committed).
     ("scripts/tree_checks.py", '    Check("no build output or huge file is tracked", script("tracked_binaries.py")),  # MISTAKES.yaml build-output-committed\n', "",
