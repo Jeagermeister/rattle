@@ -401,7 +401,7 @@ pub fn sign_extended(from: Width, to: Size, src: Known) -> Known
     of_width(word::width_of(to))
 }
 
-/// Whether a comparison is known to hold, known to fail, or cannot be decided from the known bits.
+/// Whether a comparison is known to hold, known to fail, or was not decided by this analysis.
 #[derive(Drop, PartialEq, Eq)]
 pub enum Truth {
     Holds,
@@ -431,8 +431,8 @@ impl Truth {
 
 /// Compares two known values under `cond` at width `w`.
 ///
-/// Returns `Unknown` when the known bits do not settle the answer; signed order conditions are not
-/// decided here.
+/// Returns `Unknown` when this analysis does not settle the answer. Signed order conditions are
+/// decided only when both operands are exact.
 #[inline(always)]
 pub fn compare(cond: Cond, w: Width, lhs: Known, rhs: Known) -> Truth
     requires { Ordered (k_of lhs) × Ordered (k_of rhs) }
