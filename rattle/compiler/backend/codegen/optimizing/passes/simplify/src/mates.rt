@@ -643,8 +643,9 @@ impl Tables {
         }
     }
 
-    /// Tries to pair two adjacent loads into one vector pair when their destinations are lane-used
-    /// and safe to combine. Returns `true` if the loads were paired or merged into an existing seat.
+    /// Tries to pair two adjacent loads: when lines on lanes use both destinations and may take them,
+    /// or when a copy of the two suits. Returns `true` if the loads were paired or merged into an
+    /// existing seat.
     fn pair_loads(
         &mut self,
         f: &Func,
