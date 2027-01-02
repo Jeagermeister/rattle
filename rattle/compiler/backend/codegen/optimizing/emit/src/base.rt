@@ -380,6 +380,8 @@ fn search(graph: &Graph, items: &[Item], labels: usize) -> Option<Bases>
     None
 }
 
+/// Finds where `rbp` should point in the frame for `items`, or returns an empty plan and
+/// sets `refused.base` when no safe base is found.
 pub fn choose(graph: &Graph, items: &[Item], labels: usize, refused: &mut Refused) -> Bases
     requires { length items.now < 2 ^ 30 }
     ensures { AreBases graph.now items.now result }
