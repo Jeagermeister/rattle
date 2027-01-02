@@ -347,7 +347,7 @@ impl<'a> Expected<'a> {
         }
     }
 
-    /// Reports whether a stored catalog row satisfies this expected import by covering its symbol kind and matching its sum.
+    /// Reports whether a stored catalog row satisfies this expected import by covering its symbol kind and matching its sum; the caller must pass a row for that item because the row's item ID is not checked.
     fn is_met_by(self, row: Row<'_>) -> bool {
         kinds_of(row).meets(Kinds::of(self.symbol())) && row.extra() == Some(self.sum())
     }
