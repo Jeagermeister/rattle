@@ -477,7 +477,7 @@ impl<'a> Survey<'a> {
         }
     }
 
-    /// Records a call's argument uses. For the result local, when it fits in registers it is filled via `fill` (which sets `is_built`); otherwise it is written and marked `is_filled`.
+    /// Records a call's argument uses. For the result local, `fill` (which sets `is_built`) is used only when `is_by_types` is true and the size fits in registers; otherwise it is written and marked `is_filled` (including a generic call whose result fits the size limit).
     fn call(&mut self, local: Local, is_by_types: bool, arguments: List<'_, Operand>)
         requires { IsSurvey self.old }
         ensures { Keeps self.old self.new }
