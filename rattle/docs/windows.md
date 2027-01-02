@@ -127,7 +127,7 @@ Taken from the pages named in each row. The numbers are those of the day they we
 | Gap | What is true today |
 |---|---|
 | A download | None. You build everything, and the Linux half takes hours |
-| Proofs | None for Windows. `--unproved` is required, and a step that makes or checks a proof refuses `--target x86_64-windows`, since nothing models Windows. A `rattle.exe` has no verdict. This is the roadmap's A2 level for a target: calls into the OS would be stated assumptions, and even that model is not written |
+| Proofs | None for Windows. `--unproved` is required, and a step that makes or checks a proof refuses `--target x86_64-windows`, since no proof uses the [models of Windows](../../win-model/README.md) yet. A `rattle.exe` has no verdict. This is the roadmap's A2 level for a target: calls into the OS would be stated assumptions, and those models state them |
 | The compiler on Windows | A preview, built by cross-compiling. [A GitHub job](../../.github/workflows/windows-compiler.yml) builds it once a week and compares what it writes with what the Linux compiler writes. The checklist says `No` |
 | The standard library | Most system calls have no Windows body yet and answer `-38` (`ENOSYS`). Programs that reach one can fail to link and say which |
 | Programs | Of 441 test programs, 18 are not run on Windows (they say `#![targets("x86_64-linux")]`, or link C or Rust code, or need a signal). Of the 423 that run, 416 give the expected result and 7 are known to fail: raw socket options, `read_vectored` of a pipe, `dup2` onto descriptors 1 and 2, `TcpStream::try_clone` (works since a5bc40985), `UnixStream::pair` and file attributes. Measured on `main` 54f640de4. [The list with each cause](../tests/windows/programs/README.md) |

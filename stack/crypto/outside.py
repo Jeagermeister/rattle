@@ -50,7 +50,7 @@ our verifier has to accept both. Then our signatures go back to OpenSSL:
 
 A line of `p256-wycheproof` is `public_key message signature valid|invalid der|p1363`:
 
-    RATTLE_P256_WYCHEPROOF=w.txt asked p256::tests::wycheproof
+    RATTLE_P256_WYCHEPROOF=w.txt asked p256::tests::wycheproof_verification_cases
 
 (The files are `ecdsa_secp256r1_sha256_test.json` and `ecdsa_secp256r1_sha256_p1363_test.json`
 in `testvectors_v1` of https://github.com/C2SP/wycheproof; they are not in this repository.

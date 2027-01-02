@@ -1,6 +1,6 @@
 # pe
 
-Writes a PE32+ executable (a Windows `.exe`) for x86-64: the counterpart of the ELF writer in `../link`, for step 3 of `rfcs/0190-windows-target.md`. Nothing calls it yet, so no build changes.
+Writes a PE32+ executable (a Windows `.exe`) for x86-64: the counterpart of the ELF writer in `../link`, for step 3 of `rfcs/0190-windows-target.md`. [The Windows backend](../windows/src/image.rt) calls `src/mapped.rt` for the image that it writes. Only the programs of `hello/` and `sample/` call `write`.
 
 | Part | What it does |
 |---|---|

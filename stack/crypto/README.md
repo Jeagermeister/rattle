@@ -966,7 +966,7 @@ binary that `test.sh` builds and `pip install cryptography` (OpenSSL 3.2 or late
     python3 stack/crypto/outside.py p256-verify signed.txt
     python3 stack/crypto/outside.py p256-wycheproof ecdsa_secp256r1_sha256_test.json der > w.txt
     python3 stack/crypto/outside.py p256-wycheproof ecdsa_secp256r1_sha256_p1363_test.json p1363 >> w.txt
-    RATTLE_P256_WYCHEPROOF=w.txt asked p256::tests::wycheproof
+    RATTLE_P256_WYCHEPROOF=w.txt asked p256::tests::wycheproof_verification_cases
 
 (The two Wycheproof files are in `testvectors_v1` of C2SP/wycheproof.) The run for
 this change: 48 000 random keys and messages in four seeds (the keys 1, 2, `n - 1`, `n - 2`,
