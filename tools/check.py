@@ -83,6 +83,9 @@ def check_shell_syntax(root):
         if not entry.startswith((b"100644 ", b"100755 ")):
             continue
         path = os.fsdecode(entry.split(b"\t", 1)[1])
+        # mathlib's proofs hold no script, and a small clone leaves them out (CONTRIBUTING.yaml).
+        if path.startswith("antt/mathlib/third_party/mathlib/src/"):
+            continue
         try:
             with (root / path).open("rb", buffering=0) as source:
                 first_line = source.read(256).partition(b"\n")[0]
