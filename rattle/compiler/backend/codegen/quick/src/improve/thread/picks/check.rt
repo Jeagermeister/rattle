@@ -365,7 +365,7 @@ impl<'a> Pick<'a> {
     }
 
     /// Whether the planned twin of `op` at `position` is a renamed copy of it with the
-    /// same shape and a last use that still falls inside the span.
+    /// same shape, and the original value's last use is inside the span (no loop reread).
     fn is_copy(&self, position: u32, op: Op) -> bool
         requires {
             IsAt self.now
