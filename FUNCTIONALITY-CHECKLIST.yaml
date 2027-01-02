@@ -4357,7 +4357,7 @@ rows:
     rust: "the cloud SDKs"
     openrattle: "No"
     issue: 1429
-    reason: "stack/cloud-db speaks DynamoDB and stack/google speaks Firestore, both tested against a server on the same machine. Cosmos DB is missing, and neither has run against a real account."
+    reason: "stack/cloud-db speaks DynamoDB and stack/google speaks Firestore, both tested against a server on the same machine. Cosmos DB is missing. put, get and delete of Firestore passed against the real service in December 2026, run by hand with a program that is not in this repository. DynamoDB has not run against a real account."
   - id: infra-warehouse
     area: cloud
     feature: "Data warehouses: load rows and run queries"
