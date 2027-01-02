@@ -679,6 +679,8 @@ class WhatAPushToMainStarts(unittest.TestCase):
         self.first = self.commit({"antt/a.rs": "1", "stack/s.rs": "1", "docs/d.md": "1",
                                   ".github/scripts/ci_queue.py": STUB, ".gitignore": "run.sh\nout\n",
                                   ".github/scripts/stack_scope.py": (HERE / "stack_scope.py").read_text(),
+                                  # 300 of the small repository's controls are one part (PART_SECONDS).
+                                  ".github/control-seconds.yaml": "default: 12\n",
                                   ".github/scripts/repo_tests.py": REPO_TESTS,
                                   "stack/test.sh": STACK_TEST_SH, "stack/controls.py": STACK_CONTROLS,
                                   ".github/rattle-compiler.json": '{"targets": [{"name": "browser-wasm32", "state": "required"}]}'})

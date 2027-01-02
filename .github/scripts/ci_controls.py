@@ -494,6 +494,14 @@ CONTROLS = [
     ("scripts/ci_queue.py", "if len(parents) != 2 or parents[1] != head:", "if len(parents) != 2:",
      "test_ci_queue", "test_the_tested_merge_counts_only_when_it_is_the_one_that_git_makes"),
     # What the merge changed counts as tested, though the pull request's run started from another main.
+    # A library whose controls are slow gets as few parts as one whose controls are quick, and the time limit ends them.
+    ("scripts/stack_scope.py", 'seconds.get(f, seconds["default"])', 'seconds["default"]',
+     "test_stack_scope", "test_a_library_with_slow_controls_gets_more_parts"),
+    ("scripts/stack_scope.py", "                               seconds=load_seconds(SECONDS.read_text(encoding=\"utf-8\")))\n",
+     "                               )\n",
+     "test_stack_scope", "test_main_prints_the_five_outputs"),
+    (ANTT, "    timeout-minutes: 70\n", "    timeout-minutes: 35\n",
+     "test_stack_controls", "test_the_matrix_grows_with_the_time_that_the_controls_take"),
     ("scripts/stack_scope.py", "reach(base, tested, graph)", 'reach(f"{base}^1", tested, graph)',
      "test_ci_queue", ("test_main_plants_no_bug_again_that_a_merged_pull_request_caught",
                        "test_what_changed_beside_the_tested_commit_is_planted_again",
