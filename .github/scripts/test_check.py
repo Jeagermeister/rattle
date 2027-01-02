@@ -174,14 +174,17 @@ class ShellSyntax(unittest.TestCase):
         check.assert_not_called()
         self.assertEqual(out.getvalue(), "shell syntax\n")
 
-    def test_a_proof_may_be_missing_from_a_small_clone_and_a_script_may_not(self):
+    def test_mathlibs_proofs_may_be_missing_and_a_script_may_not(self):
+        """In the small clone that CONTRIBUTING.yaml tells of."""
+        proof = "antt/mathlib/third_party/mathlib/src/Aesop.antt"
         with tempfile.TemporaryDirectory() as name:
             root = Path(name)
-            for file in ("a.sh", "b.sh", "Proof.antt"):
+            (root / proof).parent.mkdir(parents=True)
+            for file in ("a.sh", "b.sh", proof):
                 (root / file).write_text("true\n", encoding="utf-8")
             subprocess.run(["git", "init", "-q"], cwd=root, check=True)
             subprocess.run(["git", "add", "--all"], cwd=root, check=True)
-            for gone, code in ("Proof.antt", 0), ("b.sh", 1):
+            for gone, code in (proof, 0), ("b.sh", 1):
                 (root / gone).unlink()
                 with contextlib.redirect_stderr(io.StringIO()) as errors:
                     self.assertEqual(C.check_shell_syntax(root), code, gone)

@@ -240,11 +240,12 @@ CONTROLS = [
     # Executables pass up to the huge-file limit, so a 56 MB build output slips in.
     ("scripts/tracked_binaries.py", "if what and size > EXECUTABLE:", "if what and size > LARGEST:",
      "test_tracked_binaries", ("test_a_large_executable_is_refused", "test_a_staged_build_output_fails_and_is_named",
-                                "test_one_git_process_reads_every_large_file")),
+                                "test_a_clone_without_some_files_fetches_none_of_them", "test_one_git_process_reads_every_large_file")),
     # In a clone made with --filter, git fetches each file that is not there, one at a time (MISTAKES.yaml partial-clone-fetched-file-by-file).
     ("scripts/tracked_binaries.py", ' and not (partial and tag == b"S")', "",
      "test_tracked_binaries", "test_a_clone_without_some_files_fetches_none_of_them"),
-    ("../tools/check.py", 'path.endswith(".antt")', "False", "test_check", "test_a_proof_may_be_missing_from_a_small_clone_and_a_script_may_not"),
+    ("../tools/check.py", 'path.startswith("antt/mathlib/third_party/mathlib/src/")', "False", "test_check",
+     "test_mathlibs_proofs_may_be_missing_and_a_script_may_not"),
     ("scripts/rustc_uses.py", '"--", ".", ":(exclude)antt/mathlib", ', "", "test_rustc_uses", "test_the_search_leaves_out_what_a_small_clone_lacks"),
     # The tracked-binary check leaves the one list of quick checks, so a build output
     # committed with --no-verify lands unnoticed (MISTAKES.yaml build-output-committed).
