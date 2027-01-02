@@ -532,8 +532,8 @@ fn has_no_effect(kind: Kind) -> bool
     (kind as u8) < Kind::Store as u8
 }
 
-/// Reports whether `op` must be kept, updating the last-set position for a used `Set` and
-/// dropping only an unmarked effect-free op.
+/// Reports whether `op` must be kept; drops a `Set` whose variable has no `Get`, updates the
+/// last-set position for a kept `Set`, and drops only an unmarked effect-free op.
 #[inline(always)]
 fn is_needed(last_sets: &mut Table<u32>, b: &Builder, op: Op, position: u32, mark: u32) -> bool
     requires {
@@ -728,7 +728,7 @@ fn add_cells(b: &mut Builder, it: Accesses, words: u32)
 }
 
 /// Creates one or two variables for word `word`, splitting a halved 8-byte word into two
-/// 4-byte slots and marking float-capable whole slots as needed.
+/// 4-byte slots and marking whole or split slots as float-capable when accessed as floats.
 #[inline(always)]
 fn add_word(b: &mut Builder, it: Accesses, word: u32)
     requires { IsIndexed b.old }
@@ -745,7 +745,7 @@ fn add_word(b: &mut Builder, it: Accesses, word: u32)
     }
 }
 
-/// Reports whether a rebuilt op should be emitted: it is used (`mark != 0`) or is a `Frame`.
+/// Reports whether an op passes the rebuild filter: marked used (`mark != 0`) or a `Frame`.
 #[inline(always)]
 fn is_built(op: Op, mark: u32) -> bool
     ensures { IsTrue result ↔ (¬ (mark ≡ 0) ⊎ (op.kind ≡ Kind.Frame)) }
