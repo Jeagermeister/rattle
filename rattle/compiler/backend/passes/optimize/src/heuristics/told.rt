@@ -500,7 +500,7 @@ impl Run {
         }
     }
 
-    /// Records the saving from a test whose answer is known inside a loop that runs often.
+    /// Records the saving from a known branch choice or from arithmetic made cheaper by a known value, but only inside a loop that runs often.
     fn decide(&mut self) {
         if self.loops > 0 && self.runs_often {
             self.saved = self.saved.saturating_add(DECIDING_SAVES);
@@ -558,7 +558,7 @@ impl Run {
         }
     }
 
-    /// Returns what is known about `operand`, or `None` when it is not known.
+    /// Returns what is known about `operand`, or `None` when it is not known or is a wide constant that is not tracked.
     fn value(&self, operand: Operand) -> Option<Told> {
         match operand {
             Operand::Copy(local) => self.known.get(&local).copied(),
@@ -567,7 +567,7 @@ impl Run {
         }
     }
 
-    /// Returns `operand` as a constant when its value is known, otherwise returns it unchanged.
+    /// Returns `operand` as a constant when its bits are known, otherwise returns it unchanged.
     fn constant(&self, operand: Operand) -> Operand {
         match self.value(operand) {
             Some(Told::Bits(ty, bits)) => Operand::Constant(ty, bits),
@@ -604,7 +604,7 @@ impl Run {
         }
     }
 
-    /// Returns the variant a place points to when the pointer is known and no write may have changed it.
+    /// Returns the variant a place points to when the pointer is known, the place has no projections, and no write has been recorded.
     fn held(&self, place: &Place<'_>) -> Option<u32> {
         match self.value(place.pointer)? {
             Told::Holds(variant) if place.projections.len() == 0 && !self.has_written => Some(
@@ -615,7 +615,7 @@ impl Run {
     }
 }
 
-/// Reports whether `statement` may write through memory and invalidate what a pointer is known to hold.
+/// Reports whether this statement itself may write through memory; callers must inspect nested statements separately.
 fn may_write(statement: &Statement<'_>) -> bool {
     matches!(
         statement,
