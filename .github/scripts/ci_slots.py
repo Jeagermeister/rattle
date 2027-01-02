@@ -78,6 +78,7 @@ ADMIT_CALL = "ci_slots.py\" admit"
 WIDEN_CALL = "ci_slots.py\" widen"
 # This step of antt.yml runs only in a run that takes idle machines: the list of its jobs says so to every other run.
 WIDE_STEP = "This run takes idle machines too (ci_slots.py)"
+WIDE_MARK = f"- name: {WIDE_STEP}\n        if: steps.width.outputs.wide\n"   # any other condition could hide a wide run
 # The attempt is compared since `Re-run failed jobs` keeps the answer of an earlier one, which nobody counts any more.
 WIDE_MATRIX = r"\$\{\{ needs\.changes\.outputs\.stack_wide == github\.run_attempt && (\d+) \|\| (\d+) \}\}"
 # A run's decision shows in the list of its jobs well within this time.
@@ -163,13 +164,15 @@ def maybe_wide(runs: list[dict], jobs_of, limits: dict, now: dt.datetime) -> int
 
     One that has not said so yet counts too, unless more than wide_while runs have been going for
     DECISION_SHOWS: then whoever looked since has seen that many, and took none. One whose jobs
-    can't be read always counts.
+    can't be read always counts. But these unclear ones never make it more than wide_runs, as
+    `widen` lets no more in: otherwise slots stay empty while many runs start at once.
     """
     going = [r for r in runs if is_active(r) and r.get("event") == "pull_request"]
     settled = sum(now - when(r.get("run_started_at") or r["created_at"]) > DECISION_SHOWS for r in going)
     jobs = [jobs_of(r["id"]) for r in going]
-    said = [decided(j) if j else True for j in jobs]
-    return said.count(True) + (said.count(None) if settled <= limits["wide_while"] else 0)
+    said = [decided(j) for j in jobs if j]
+    unclear = sum(not j for j in jobs) + (said.count(None) if settled <= limits["wide_while"] else 0)
+    return said.count(True) + min(unclear, max(0, limits["wide_runs"] - said.count(True)))
 
 
 def widen(run_id: int, parts: int, runs: list[dict], jobs_of, limits: dict, now: dt.datetime) -> tuple[bool, str]:
@@ -1101,9 +1104,9 @@ def workflow_problems(name: str, text: str, kind: str, limits: dict) -> list[str
             wide = kind == "tests" and re.search(rf"^      max-parallel: {WIDE_MATRIX}\s*(?:#.*)?$", block, re.M)
             gate = blocks.get("changes", "")
             if wide and int(wide[1]) <= limits["wide_parallel"] and int(wide[2]) <= limits["matrix_parallel"]:
-                if WIDEN_CALL not in gate or f"- name: {WIDE_STEP}\n" not in gate:
+                if WIDEN_CALL not in gate or WIDE_MARK not in gate:
                     out.append(f"{name}: the matrix of job `{job}` may take idle machines, but `changes` does not ask for "
-                               f"them (`ci_slots.py widen`) or does not record it (the step `{WIDE_STEP}`)")
+                               f"them (`ci_slots.py widen`) or does not record each time it gets them (the step `{WIDE_STEP}`)")
                 continue
             m = re.search(r"^      max-parallel: (\d+)\s*(?:#.*)?$", block, re.M)
             if not m or int(m[1]) > limits["matrix_parallel"]:

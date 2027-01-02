@@ -214,6 +214,22 @@ class Wide(Quiet):
         self.assertEqual(S.maybe_wide(old, lambda id: [] if id == 11 else says(False), self.W, NOW), 1)
         self.assertEqual(S.maybe_wide(old, lambda id: says(id == 11), self.W, NOW), 1)
 
+    def test_many_runs_that_start_at_once_leave_no_slot_empty(self):
+        # Eight runs have not decided. At most wide_runs of them will be wide, so no more machines are kept for them.
+        eight = [run(n, age=1) for n in range(21, 29)]
+        for most in (3, 1, 0):
+            limits = dict(self.W, wide_runs=most)
+            self.assertEqual(S.maybe_wide(eight, lambda id: says(None), limits, NOW), most)
+            self.assertEqual(S.maybe_wide(eight, lambda id: [], limits, NOW), most)
+        # The limit was lowered: a run that is wide already still holds its machines.
+        self.assertEqual(S.maybe_wide(eight, lambda id: says(True if id < 23 else None), dict(self.W, wide_runs=1), NOW), 2)
+        # Switched off, the pump starts as many as it did before there were wide runs.
+        off = dict(self.W, wide_runs=0)
+        cands = S.waiting([pr(n, f"c{n}", f"p{n}") for n in range(1, 7)], [done(n, "cancelled", sha=f"c{n}") for n in range(1, 7)], off)
+        wide = S.maybe_wide(eight, lambda id: says(None), off, NOW)
+        self.assertEqual(len(S.fair(cands, eight, set(), off, lambda r: True, 9, wide=wide)),
+                         len(S.fair(cands, eight, set(), off, lambda r: True, 9)))
+
     def step(self, api, **env):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "out"
@@ -1250,12 +1266,14 @@ class Budget(unittest.TestCase):
         line = "      max-parallel: ${{{{ needs.changes.outputs.stack_wide == github.run_attempt && {} || {} }}}}\n"
         wide, narrow = LIMITS["wide_parallel"], LIMITS["matrix_parallel"]
         ask = '        run: python3 -B "$RUNNER_TEMP/slots/scripts/ci_slots.py" widen\n'
-        say = f"      - name: {S.WIDE_STEP}\n        run: echo\n"
+        say = f"      - name: {S.WIDE_STEP}\n        if: steps.width.outputs.wide\n        run: echo\n"
         good = GOOD_TESTS.replace("      max-parallel: 2\n", line.format(wide, narrow)) \
             .replace("      - uses: actions/checkout@v7\n", "      - uses: actions/checkout@v7\n      - id: width\n" + ask + say)
         self.assertEqual(self.problems(good, "tests"), [])
         for missing in (ask, say):
             self.assertEqual(len(self.problems(good.replace(missing, ""), "tests")), 1, missing)
+        # A step that never runs hides every wide run.
+        self.assertEqual(len(self.problems(good.replace("if: steps.width.outputs.wide\n", "if: false\n"), "tests")), 1)
         for more in ((wide + 1, narrow), (wide, narrow + 1)):
             self.assertEqual(len(self.problems(good.replace(line.format(wide, narrow), line.format(*more)), "tests")), 1, more)
         # An answer of an earlier attempt is not this one's.

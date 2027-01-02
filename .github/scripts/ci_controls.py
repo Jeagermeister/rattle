@@ -1393,10 +1393,19 @@ CONTROLS = [
     # Two runs that decide at the same moment both take the last idle machines.
     (S, "(said.count(None) if settled <= limits[" '"wide_while"] else 0)', "0",
      "test_ci_slots", ("test_runs_that_decide_at_once_never_take_more_than_there_is",
-                       "test_a_run_that_has_not_decided_counts_until_it_cannot_take_more")),
+                       "test_a_run_that_has_not_decided_counts_until_it_cannot_take_more",
+                       "test_many_runs_that_start_at_once_leave_no_slot_empty")),
     # A wide run whose jobs GitHub does not tell counts as any other, and its machines are given away.
-    (S, "said = [decided(j) if j else True for j in jobs]", "said = [decided(j) for j in jobs]",
-     "test_ci_slots", "test_a_run_that_has_not_decided_counts_until_it_cannot_take_more"),
+    (S, "unclear = sum(not j for j in jobs) + (", "unclear = (",
+     "test_ci_slots", ("test_a_run_that_has_not_decided_counts_until_it_cannot_take_more",
+                       "test_many_runs_that_start_at_once_leave_no_slot_empty",
+                       "test_other_runs_whose_jobs_cannot_be_read_count_as_wide")),
+    # Machines are kept for more wide runs than there may be, and slots stay empty while pull requests wait.
+    (S, 'min(unclear, max(0, limits["wide_runs"] - said.count(True)))', "unclear",
+     "test_ci_slots", "test_many_runs_that_start_at_once_leave_no_slot_empty"),
+    # The step that tells other runs of a wide one is skipped every time.
+    (ANTT, "        if: steps.width.outputs.wide\n", "        if: false\n",
+     "test_ci_slots", "test_the_tree_keeps_to_its_budget"),
     # Every new run beside fifteen others waits while one of those has not decided.
     (S, "if settled <= limits[" '"wide_while"] else 0', "if True else 0",
      "test_ci_slots", "test_a_run_that_has_not_decided_counts_until_it_cannot_take_more"),
