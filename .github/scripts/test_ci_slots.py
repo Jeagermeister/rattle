@@ -1282,7 +1282,7 @@ class Budget(unittest.TestCase):
     def test_a_budget_with_too_many_wide_runs_is_refused(self):
         with tempfile.TemporaryDirectory() as tmp:
             budget = Path(tmp) / "ci-budget.yaml"
-            for old, new, fits in (("wide_runs: 3\n", "wide_runs: 0\n", True), ("wide_runs: 3\n", "wide_runs: 8\n", False)):
+            for old, new, fits in (("wide_runs: 1\n", "wide_runs: 0\n", True), ("wide_runs: 1\n", "wide_runs: 8\n", False)):
                 text = S.BUDGET.read_text()
                 self.assertIn(old, text)
                 budget.write_text(text.replace(old, new))

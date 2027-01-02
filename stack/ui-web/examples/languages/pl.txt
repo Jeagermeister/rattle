@@ -1,3 +1,0 @@
-hello = Dzień dobry
-hello.name = Dzień dobry, {name}
-name = Imię
