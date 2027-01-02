@@ -137,6 +137,22 @@ private def readElsewhere : Access := ⟨⟨1, 0⟩, 0, .output, 5, .read⟩
 #guard refusal (tried .done (UInt32.size / localSize) 0 0) == some .tooManyInvocations
 #guard (tried .done 0 0 0).isOk
 
+-- An order has each invocation once.
+#guard refusal (check (groupSum 1) #[7] #[] #[0] 1 []) == some .invalidOrder
+#guard refusal (tried .done 1 0 0 (backwards.drop 1)) == some .invalidOrder
+#guard refusal (tried .done 1 0 0 (0 :: backwards.drop 1 |>.map fun lane => if lane = 0 then 1 else lane)) ==
+  some .invalidOrder
+
+-- What an atomic gives back can decide whether there is a race: here only if invocation 1 comes before invocation 0.
+private def raceInOneOrder : Code :=
+  .whenBelow .localX (.const 2) (.atomic 0 .add .output (.const 0) (.const 1)
+    (.whenBelow .localX (.const 1)
+      (.whenBelow (.const 0) (.reg 0) (.store .output (.const 1) (.const 7) .done) .done)
+      (.whenBelow (.const 0) .localX (.store .output (.const 1) (.const 8) .done) .done))) .done
+#guard outputOf (tried raceInOneOrder 1 0 2) == some #[2, 8]
+#guard refusal (tried raceInOneOrder 1 0 2 backwards) ==
+  some (.race ⟨⟨⟨0, 1⟩, 0, .output, 1, .write⟩, ⟨⟨0, 0⟩, 0, .output, 1, .write⟩⟩)
+
 -- `dispatch` runs a kernel with a race, and only `check` refuses it.
 #guard outputOf (dispatch ⟨0, .store .output (.const 0) .localX .done⟩ #[] #[] #[9] 1) == some #[31]
 #guard refusal (tried (.store .output (.const 0) .localX .done) 1 0 1) ==
