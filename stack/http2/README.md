@@ -1,10 +1,10 @@
 # http2
 
-HTTP/2 for the Rattle back end, so far HPACK header compression (RFC 7541) the binary frames, stream states with flow control, and both sides of one connection, driven from bytes to events (RFC 9113). Issue: [#272](https://github.com/openrattleorg/rattle/issues/272).
+HTTP/2 for the Rattle back end, so far HPACK header compression (RFC 7541), the binary frames, stream states with flow control, and both sides of one connection, driven from bytes to events (RFC 9113). Issue: [#272](https://github.com/openrattleorg/rattle/issues/272).
 
 All code here is pure (no sockets, no clocks, no threads, no `unsafe`, standard library only) so it can be verified in AnTT when moved from `.rs` to `.rt`.
 
-## Current scope: HPACK
+## HPACK
 
 | Module | What it does |
 |---|---|
@@ -23,19 +23,19 @@ let mut decoder = http2::hpack::Decoder::new(4096, 4096);
 assert_eq!(decoder.decode(&block).unwrap(), vec![header]);
 ```
 
-## Current scope: frames
+## Frames
 
 | Module | What it does |
 |---|---|
 | `frame` | Reads and writes all ten frame types (RFC 9113 section 6). `decode` waits for a whole frame, refuses one longer than the advertised SETTINGS_MAX_FRAME_SIZE before its payload arrives, strips padding and ignores the reserved bit. Each wrong stream, wrong size, bad padding, zero window increment and out-of-range setting comes back as a connection or stream error with its RFC 9113 error code. Unknown types are kept so the caller can ignore them |
 
-## Current scope: streams
+## Streams
 
 | Module | What it does |
 |---|---|
 | `stream` | The server side of one connection's streams (RFC 9113 sections 5.1 and 6.9). Client streams must be odd and rising; opening one closes the idle ones below it; streams past SETTINGS_MAX_CONCURRENT_STREAMS are refused. DATA and HEADERS on idle, half-closed or closed streams get the error section 5.1 names. Both receive windows (stream and connection) are enforced, `release` returns the WINDOW_UPDATE frames that give room back, and the send windows follow WINDOW_UPDATE and SETTINGS_INITIAL_WINDOW_SIZE, below zero if need be, never above 2^31-1 |
 
-## Current scope: one connection
+## One connection
 
 | Module | What it does |
 |---|---|
@@ -56,7 +56,7 @@ for event in client.recv(&bytes_from_the_socket) { /* Response, Data, Trailers, 
 socket.write_all(&client.take_output())?;
 ```
 
-No crate here runs it on a socket yet. The `client` crate speaks HTTP/1.1.
+[`grpc-client`](../grpc-client/README.md) runs it on a socket. The `client` crate speaks HTTP/1.1.
 
 ### Tunnels and the setting of RFC 8441
 

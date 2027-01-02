@@ -867,6 +867,10 @@ CONTROLS = [
     ("scripts/plan.py", "if len(rows) < ISSUES_READ else None", "if rows else None",
      "test_plan.Plan.test_a_full_snapshot_of_the_issues_proves_no_number_missing",
      "test_a_full_snapshot_of_the_issues_proves_no_number_missing"),
+    # The daily check reads only the newest issues again, so an old one that is closed stays a goal.
+    ("workflows/plan-drift.yml", 'gh issue list --state all --limit 20000 --json number,state > "$RUNNER_TEMP', 'gh issue list --state all --limit 5000 --json number,state > "$RUNNER_TEMP',
+     "test_plan.Plan.test_the_daily_check_reads_as_many_issues_as_the_script_expects",
+     "test_the_daily_check_reads_as_many_issues_as_the_script_expects"),
     # A link to another repository's issue counts as ours.
     ("scripts/plan.py", 'OTHER_LINK.sub("", sentence)', "sentence",
      "test_plan.Plan.test_a_sentence_that_only_names_a_closed_issue_is_fine",

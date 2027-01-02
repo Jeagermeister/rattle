@@ -1,6 +1,6 @@
 # passkeys
 
-Sign people in with a passkey, from the button to a checked answer: the server's four routes and what they keep. Tracking: [#1415](https://github.com/openrattleorg/rattle/issues/1415). The checks of an answer are [`auth`](../auth/README.md)'s, and the page's side is `ui_web::passkey` in [`ui-web`](../ui-web/README.md).
+Sign people in with a passkey, from the button to a checked answer: the server's four routes and what they keep. The checks of an answer are [`auth`](../auth/README.md)'s, and the page's side is `ui_web::passkey` in [`ui-web`](../ui-web/README.md).
 
 ```rust
 // Once, at start. `db` is an Arc<Mutex<Database>> that your own tables may share.
