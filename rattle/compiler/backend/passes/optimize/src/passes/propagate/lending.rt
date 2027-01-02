@@ -298,8 +298,8 @@ impl Lending {
         }
     }
 
-    /// When `array` is a copy of a local whose value was loaded whole, marks the pointer that it
-    /// was loaded through as holding vector lanes.
+    /// When `array` is a copy of a local whose value was loaded whole, marks the copied,
+    /// unprojected pointer used for that whole-value load as holding vector lanes.
     fn make_lanes(&mut self, array: Operand)
         requires begun { 0 < length self.old.locals }
         requires names { Has self.old.local_count array }
