@@ -349,8 +349,8 @@ impl<'a> Pick<'a> {
         next.kind == Kind::Label && next.c == self.span.out && self.is_settled(aim)
     }
 
-    /// Whether a jump to `label` reaches a step that carries `aim`, or the span's exit
-    /// when `label` is the exit label and `aim` is settled.
+    /// Whether a forward jump to `label` reaches a step that carries `aim`, or the span's
+    /// exit when `label` is the exit label and `aim` is settled.
     fn hops(&self, position: u32, label: Label, aim: Value) -> bool
         requires { IsAt self.now × (label < length self.now.b.now.targets) }
         ensures { IsTrue result → Hops self.now position label aim }
