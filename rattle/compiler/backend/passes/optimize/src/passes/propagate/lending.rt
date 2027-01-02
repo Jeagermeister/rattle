@@ -364,8 +364,8 @@ impl Lending {
         }
     }
 
-    /// Returns the first operand in `operands` that has a recorded owner
-    /// storage local, or `None` if none do.
+    /// Returns the owner storage local of the first operand in `operands`
+    /// that has one recorded, or `None` if none do.
     fn first_owner(&self, mut operands: List<'_, Operand>) -> Option<Local>
         requires begun { 0 < length self.now.locals }
         requires names { HasEach self.now.local_count operands }
