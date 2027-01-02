@@ -352,6 +352,7 @@ jobs:
 
   # The tests of the scripts themselves, 2 to 19 minutes. They run beside the library parts, which wait only
   # for the quick checks above. ci-ok needs both jobs, so nothing merges before these passed too.
+  # Meanwhile a run holds one machine more, which the sum in ci-budget.yaml leaves out like the builds.
   repo-tests:
     name: repo checks (tests of the CI scripts)
     needs: [changes, repo]

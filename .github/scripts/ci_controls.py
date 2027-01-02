@@ -567,7 +567,15 @@ CONTROLS = [
     (ANTT, "    name: repo checks (tests of the CI scripts)\n    needs: [changes, repo]\n",
      "    name: repo checks (tests of the CI scripts)\n    needs: [changes]\n",
      "test_pr_box", "test_the_long_jobs_of_a_pull_request_wait_for_the_quick_checks"),
+    # The Rust code is scanned each night: without its line, or without the schedule, nothing scans it.
+    ("workflows/codeql-rust.yml", "language: [rust]", "language: [python]", "test_workflow_limits", "test_the_repository_follows_the_rule"),
+    ("workflows/codeql-rust.yml", "  schedule:\n    - cron: \"23 2 * * *\"\n", "", "test_workflow_limits", "test_the_repository_follows_the_rule"),
+    # A change of AnTT's code starts its other platforms, here and after a merge by the bot.
+    ("workflows/platforms.yml", "    paths: [\"antt/**\", \"!antt/docs/**\", \"!antt/**/*.md\", \"!antt/*.md\", \".github/workflows/platforms.yml\"]",
+     "    paths: [\"antt/docs/**\", \".github/workflows/platforms.yml\"]", "test_automerge_bot.MainGateDispatch", "test_platforms_starts_for_the_files_that_the_bot_starts_it_for"),
     # --before-ci leaves out a step that no job of CI runs.
+    (CHECK, 'script("no_secrets.py", base, "HEAD"))', 'script("no_secrets.py", base, "HEAD"), job="repo")',
+     "test_check.SameAsCi", "test_ci_runs_what_check_runs"),
     (CHECK, '"--all", "--check"], "antt", cargo)', '"--all", "--check"], "antt", cargo, job="antt")',
      "test_check.SameAsCi", "test_ci_runs_what_check_runs"),
     # --before-ci also skips the merge with main, which CI needs before it can start.
@@ -1009,9 +1017,15 @@ CONTROLS = [
     # A not-planned cell shows a count, as if the work were coming.
     ("scripts/support_matrix.py", "cells.append([status, note, issue, NOT_PLANNED])", 'cells.append([status, note, issue, "0/0 features"])',
      "test_support_matrix", "test_a_not_planned_cell_says_so_and_counts_nothing"),
-    # A README cell with one feature done of many shows no green at all.
-    ("scripts/support_matrix.py", "size - 1), min(done, 1))", "size - 1), 0)",
-     "test_support_matrix", "test_a_readme_cell_shows_its_share_in_colour"),
+    # A README cell shows a row of squares for one status.
+    ("scripts/support_matrix.py", 'for w in (icons.get(state, ""), text', 'for w in (icons.get(state, "") * 2, text',
+     "test_support_matrix", ("test_a_readme_cell_has_one_coloured_square", "test_each_grid_is_one_table_like_a_spreadsheet",
+                             "test_the_page_and_the_readme_get_text_of_the_same_table")),
+    # Only the English home page gets the tables, and 98 others stay empty.
+    ("scripts/support_matrix.py", "for page in args.page:", "for page in args.page[:1]:",
+     "test_support_matrix", "test_each_page_named_gets_both_tables"),
+    ("scripts/build_site.sh", '"$out/index.html" $translated', '"$out/index.html"',
+     "test_build_site", "test_the_home_page_of_every_language_gets_the_tables"),
     # Our own work is counted as the original Rattle's.
     ("scripts/support_matrix.py", 'r["origin"] == "upstream" for r in done', 'r["origin"] != "" for r in done',
      "test_support_matrix", "test_the_original_rattle_is_counted_by_origin_in_a_table_of_its_own"),
@@ -1118,6 +1132,18 @@ CONTROLS = [
     # A path that a change ahead gives an owner is judged as if it had none.
     ("workflows/trusted-base.yml", "for f in .github/CODEOWNERS MAINTAINERS; do", "for f in MAINTAINERS; do",
      "test_merge_queue", "test_the_owners_are_those_of_the_change_ahead"),
+    # A pass after a gate run reads every open pull request again, whatever its checks say.
+    ("scripts/automerge_bot.py", "            if quick and G.checks_reasons(", "            if False and G.checks_reasons(",
+     "test_automerge_bot", "test_only_those_with_green_checks_are_read"),
+    # A landing gate that antt code alone needs keeps every other pull request from being judged.
+    ("scripts/automerge_bot.py", 'G.checks_reasons(head_checks(raw["head"]["sha"]), [])', 'G.checks_reasons(head_checks(raw["head"]["sha"]))',
+     "test_automerge_bot", "test_only_those_with_green_checks_are_read"),
+    # A whole pass that was cancelled while it waited counts as done, so the authors are told nothing for hours.
+    ("scripts/automerge_bot.py", 'run["conclusion"] not in ("cancelled", "skipped")', 'True',
+     "test_automerge_bot", "test_a_whole_pass_is_started_when_an_hour_had_none"),
+    # A merge that GitHub names nobody for, as it does for the bot's own, counts as a person's.
+    ("scripts/automerge_bot.py", '.get("__typename") == "User"}', '.get("__typename") != "Bot"}',
+     "test_automerge_bot", "test_only_the_comments_of_what_no_person_merged_are_read"),
     # What the queue merged starts no gate of main and thanks nobody.
     ("scripts/automerge_bot.py", "                owed.append(item)\n", "                pass\n",
      "test_merge_queue", "test_a_merge_of_the_queue_is_owed_until_it_is_thanked"),
