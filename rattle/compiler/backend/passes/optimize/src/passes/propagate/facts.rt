@@ -515,7 +515,7 @@ impl Facts {
         self.unnamed.put(event.local, event.was_unnamed);
     }
 
-    /// Returns the time of the latest fact recorded for the operand's local, or `None` if the operand is not a local.
+    /// Returns the time of the latest fact recorded for the operand's local, or `None` if the operand is not a local or has no recorded fact yet.
     #[inline]
     fn find(&self, operand: Operand) -> Option<Time>
         requires { Has self.now.count operand }
@@ -547,7 +547,7 @@ impl Facts {
         at(self.events.as_slice(), time as usize)
     }
 
-    /// Returns the current assignment time recorded for `local`.
+    /// Returns the time immediately after `local`'s last assignment, or `0` if it has never been assigned.
     #[inline]
     fn time_of(&self, local: Local) -> Time
         requires { local < self.now.count }
@@ -557,6 +557,7 @@ impl Facts {
     }
 
     /// Reports whether `fact` is still valid now, meaning any operands or places it depends on have not changed since `since`.
+    /// A `Construct` fact stays fresh by variant only; use `field` to check a field.
     #[inline]
     fn is_fresh(&self, fact: &Fact, since: Time) -> bool
         requires { HasNames self.now.count fact.now }
