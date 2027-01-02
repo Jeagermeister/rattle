@@ -782,3 +782,51 @@ fn writes_distinguishes_table_changing_statements() {
         assert!(!engine::writes(&statement), "{sql}");
     }
 }
+
+/// `Value::fits` enforces strict INTEGER/TEXT column typing while allowing NULL in both.
+#[test]
+fn value_fits_checks_strict_column_types_and_null() {
+    assert!(Value::Null.fits(Type::Integer));
+    assert!(Value::Null.fits(Type::Text));
+
+    for value in [int(0), int(i64::MIN), int(i64::MAX)] {
+        assert!(value.fits(Type::Integer), "{value:?}");
+        assert!(!value.fits(Type::Text), "{value:?}");
+    }
+
+    for value in [text("tea"), text(""), text("42")] {
+        assert!(value.fits(Type::Text), "{value:?}");
+        assert!(!value.fits(Type::Integer), "{value:?}");
+    }
+}
+
+/// `Value::sort_cmp` orders NULL first, then integers, then text by UTF-8 bytes,
+/// forming a total order consistent with `Ord::cmp`.
+#[test]
+fn value_sort_cmp_defines_a_total_order_with_null_then_int_then_text() {
+    use std::cmp::Ordering as Cmp;
+
+    let ordered = [
+        Value::Null,
+        int(i64::MIN),
+        int(-1),
+        int(0),
+        int(i64::MAX),
+        text(""),
+        text("Z"),
+        text("a"),
+        text("aa"),
+        text("é"),
+    ];
+
+    for (i, a) in ordered.iter().enumerate() {
+        for (j, b) in ordered.iter().enumerate() {
+            let expected = i.cmp(&j);
+            assert_eq!(a.sort_cmp(b), expected, "{a:?} vs {b:?}");
+            assert_eq!(a.cmp(b), expected, "Ord::cmp {a:?} vs {b:?}");
+        }
+    }
+    assert_eq!(Value::Null.sort_cmp(&Value::Null), Cmp::Equal);
+    assert_eq!(int(i64::MIN).sort_cmp(&int(i64::MAX)), Cmp::Less);
+    assert_eq!(text("Z").sort_cmp(&text("a")), Cmp::Less);
+}
