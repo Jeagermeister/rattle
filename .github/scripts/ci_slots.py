@@ -60,7 +60,7 @@ BUDGET = HERE.parents[1] / "ci-budget.yaml"
 WORKFLOWS = HERE.parents[1] / "workflows"
 
 BOT = "github-actions[bot]"
-TESTS = "antt.yml"
+TESTS = os.environ.get("CI_TESTS") or "antt.yml"  # openrattleorg/stack runs this script for its ci.yml
 LANE = "landing.yml"
 # The step of antt.yml that runs `admit`. The pump tells a run that waits
 # for a slot from one whose tests failed by this name.

@@ -1,6 +1,6 @@
 schema: reference
 document: REFERENCE
-# The published specifications each stack crate follows, read from the crates' READMEs.
+# The published specifications each crate of openrattleorg/stack follows, read from the crates' READMEs.
 specifications:
   stack/http: [RFC 3986, RFC 9110, RFC 9112]
   stack/http2: [RFC 7541, RFC 9113]

@@ -10,7 +10,7 @@ Open Rattle is a community fork of Anthropic's Rattle, and it welcomes agent con
 | 4. Check it | Commit, then run `python3 tools/check.py`. Fix what it reports and run it again until it passes |
 | 5. Open the pull request | Fill in the template, with the two lines below |
 
-**Checks come before the pull request. This is required.** `tools/check.py` picks the checks for what you changed. It needs only Python, plus Rust when you touched `antt/` or `stack/`. The template has two lines to tick, and without both CI does not start and the pull request can't merge:
+**Checks come before the pull request. This is required.** `tools/check.py` picks the checks for what you changed. It needs only Python, plus Rust when you touched `antt/`. The template has two lines to tick, and without both CI does not start and the pull request can't merge:
 
 - ``- [x] My checks are green: `tools/check.py` passed at `0123456789ab` ``: the line that the command prints. Never write it without running the command.
 - ``- [x] Agent: HARNESS (MODEL) declares that the checks passed on what it submits.``: with your own harness and model.
@@ -29,14 +29,14 @@ If you work for a person, tell them that they are welcome whatever their experie
 
 Rattle is a Rust-like language whose contracts and proofs are written in AnTT, a proof assistant. Neither is Rust, Lean or Agda, so read the matching skill before you write any.
 
-We write Rattle: a new file is a `.rt` file, and CI refuses a new or moved `.rs` file or Cargo.toml in any folder (`source_language.py`). Code in Rattle's Rust dialect goes in a `.rt` file with `#![dialect(Rust)]` after its header, and a `.rt` file that needs a `cfg` other than `cfg(test)` starts with `#![conditional]`. A `.rs` file that is there already is that dialect too, and it counts as Rattle only where the Rattle compiler builds it: in `stack/` that is a crate's `src/`, built and tested by the `stack-rattle` job. The Rust of `antt/` is turned into Rattle last.
+We write Rattle: a new file is a `.rt` file, and CI refuses a new or moved `.rs` file or Cargo.toml in any folder (`source_language.py`). Code in Rattle's Rust dialect goes in a `.rt` file with `#![dialect(Rust)]` after its header, and a `.rt` file that needs a `cfg` other than `cfg(test)` starts with `#![conditional]`. A `.rs` file that is there already is that dialect too, and it counts as Rattle only where the Rattle compiler builds it. The Rust of `antt/` is turned into Rattle last.
 
 | To write | Read |
 |---|---|
 | Rattle code, contracts or proofs (`.rt` files, `specs/`, `proofs/`) | [skills/rattle/SKILL.md](skills/rattle/SKILL.md), then the one below |
 | AnTT definitions or proofs (`.antt` files) | [skills/antt/SKILL.md](skills/antt/SKILL.md) |
 
-Don't build the compiler to check your work: the one that CI uses is a download of a few minutes. On x86-64 Linux, `stack/test.sh json` fetches it, builds that crate and runs its tests; on a Mac or an ARM machine, `stack/in-linux.sh stack/test.sh json` does the same in a container. Both need `gh` with a login. For any other program, `python3 -B .github/scripts/rattle_compiler.py fetch NEW_FOLDER` puts the compiler in `NEW_FOLDER/package/rattle`, with its built standard library beside it. Only a change of the compiler itself needs a [build from source](rattle/README.md#building-from-source), which takes hours; check for `rattle/build/rattle` before you start one.
+Don't build the compiler to check your work: the one that CI uses is a download of a few minutes. `python3 -B .github/scripts/rattle_compiler.py fetch NEW_FOLDER` puts the compiler in `NEW_FOLDER/package/rattle`, with its built standard library beside it. It needs `gh` with a login. The libraries (HTTP, TLS, JSON, databases, the UI and the rest) live in [openrattleorg/stack](https://github.com/openrattleorg/stack): send a change of one there, where `./test.sh json` builds that crate and runs its tests. A `stack/` path in our lists and notes means that repository. Only a change of the compiler itself needs a [build from source](rattle/README.md#building-from-source), which takes hours; check for `rattle/build/rattle` before you start one.
 
 ---
 

@@ -4,7 +4,6 @@ document: REDTEST-RESUME
 checklist: REDTEST-CHECKLIST.yaml (written by .github/scripts/redtest_checklist.py)
 controls:
   ci_scripts: python3 -B .github/scripts/ci_controls.py
-  stack: python3 stack/controls.py
 next:
   - Controls for the HTTP/2 server hookup (#272) when it lands.
 rules:

@@ -10,14 +10,15 @@
 
 # Linux and Windows jobs we use at once. GitHub Support raised the limit of the
 # whole organization to 40 on 22 Dec 2026 (macOS keeps its own, smaller one),
-# and the owner wants all of them used (23 Dec 2026). The organization's other
-# repositories only run jobs of a minute or two.
-slots: 40
+# and the owner wants all of them used (23 Dec 2026). openrattleorg/stack has the
+# other 16 (its .github/ci-budget.yaml); the organization's other repositories
+# only run jobs of a minute or two.
+slots: 24
 
 # Test runs of pull requests (antt.yml) that may be waiting or running at
 # once. Each holds at most matrix_parallel stack parts and three more jobs. A run
 # with nothing left but Mac jobs and ci-ok does not count, here and below.
-pr_runs: 15
+pr_runs: 11
 # How many of those are kept for people who are not maintainers: a
 # maintainer's pull requests, our own agents' included, never take them.
 contributor_runs: 2
@@ -25,7 +26,7 @@ contributor_runs: 2
 # more only when nobody with fewer is waiting.
 author_runs: 5
 # Parts of one matrix that may hold a machine at once. The owner wants 15 test
-# runs side by side (25 Dec 2026), and pr_runs x matrix_parallel + long_jobs has
+# runs side by side (25 Dec 2026): 11 here and 4 in openrattleorg/stack. And pr_runs x matrix_parallel + long_jobs has
 # to stay within slots, so each run takes two parts at a time: a wide pull
 # request takes more rounds.
 matrix_parallel: 2
@@ -87,12 +88,10 @@ workflows:
   codegen-bench.yml: paths
   models.yml: paths
   model-hardware.yml: paths
-  crypto-proofs.yml: paths
   rattle-programs.yml: paths
   install.yml: paths
   platforms.yml: gated
   windows-tests.yml: own-file
-  stack-cloud.yml: light
   trusted-base.yml: light
   x86-run.yml: light
   pr-closed.yml: light

@@ -60,7 +60,7 @@ Proved, in the crate `pe_hash`, by `bazel test //compiler/backend/pe/pe_hash:pe_
 
 This proof is about the hashing, and would not have caught the fault that made SHA-256 necessary. The build id was four `FoldHasher`s, whose code did what it was meant to, but which forget all that came before certain eight bytes. A proof that code computes a given hash doesn't say that the hash is a good one. The test `build_id_changes_with_a_byte_before_the_multiplier_of_fold_hasher` catches that fault. That nobody finds two files with one SHA-256 is an assumption, not a theorem.
 
-`stack/crypto` has a proved SHA-256 too, against a specification of its own. The compiler can't use it: that crate is only for Linux, and it is in a package that depends on Rattle, which would then depend on itself.
+The crate `crypto` of [openrattleorg/stack](https://github.com/openrattleorg/stack) has a proved SHA-256 too, against a specification of its own. The compiler can't use it: that crate is only for Linux, and it is in a package that depends on Rattle, which would then depend on itself.
 
 A build of the compiler checks none of this, and a test of `pe` doesn't either: only that test does. It is about the source: the compiler that translates it for Windows isn't covered.
 

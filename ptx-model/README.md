@@ -335,8 +335,9 @@ vendors. Device execution and other launch dimensions are outside this check.
 
 ### Run a freshly compiled matrix product on the CPU
 
-From the repository root, build the host reference with the Stack compiler and
-build `ptx-cosim` with Lean. Use matching `rattle` and `emit_ptx` executables.
+The reference is a program of [openrattleorg/stack](https://github.com/openrattleorg/stack):
+clone it into the folder `stack/` of this repository. From the repository root, build
+the reference with it and `ptx-cosim` with Lean. Use matching `rattle` and `emit_ptx` executables.
 
 ```sh
 STACK_OUT="$PWD/out" STACK_PROGRAMS=$'gpu_matmul_reference\tgpu-core/src/shapes/matmul_fixture.rt' \
