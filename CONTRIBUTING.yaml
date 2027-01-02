@@ -45,7 +45,7 @@ body:
       a push to a fork of `anthropics/rattle` no longer reaches a pull request here.'
     - '**A small clone is enough.** Most changes don''t need the proofs taken from mathlib. Without them, the whole history is
       about 150 MB to fetch and 660 MB on disk: `git clone --filter=blob:none --no-checkout URL rattle`, then in it
-      `git sparse-checkout set --no-cone "/*" "!/antt/mathlib/third_party/mathlib/src/"` and `git checkout main`. To get them later:
+      `git sparse-checkout set --no-cone ''/*'' ''!/antt/mathlib/third_party/mathlib/src/''` and `git checkout main`. To get them later:
       `git sparse-checkout disable`.'
     - '**Open a pull request** against `main`. Fill in the template. You can have up to 15 open pull requests at a time, drafts
       included; GitHub itself refuses more.'

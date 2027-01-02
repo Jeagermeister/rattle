@@ -91,13 +91,18 @@ class Index(unittest.TestCase):
             git("checkout", "-q", cwd="to")
             Path(tmp, "to/build").mkdir()
             Path(tmp, "to/build/rattle").write_bytes(b"\x7fELF" + b"\0" * BIG)
-            git("add", "build", cwd="to")
+            Path(tmp, "to/late").mkdir()
+            Path(tmp, "to/late/tool").write_bytes(b"\x7fELF" + b"\0" * BIG)
+            git("add", "build", "late", cwd="to")
+            # A change stays staged when its folder is left out afterwards.
+            git("sparse-checkout", "set", "--no-cone", "/*", "!/left/", "!/late/", cwd="to")
             Path(tmp, "from").rename(Path(tmp, "away"))  # so a fetch fails
             out = subprocess.run([sys.executable, "-B", str(HERE / "tracked_binaries.py")], cwd=Path(tmp, "to"),
                                  capture_output=True, text=True, env=env)
         self.assertEqual(out.returncode, 1, out.stdout)
-        self.assertEqual(out.stderr.count("::error::"), 1, out.stderr)
+        self.assertEqual(out.stderr.count("::error::"), 2, out.stderr)
         self.assertIn("build/rattle: an ELF executable", out.stderr)
+        self.assertIn("late/tool: an ELF executable", out.stderr)
 
     def test_source_and_small_fixtures_pass(self):
         out = self.run_in({"src/a.rs": b"fn main() {}\n", "examples/hello": b"\x7fELF" + b"\0" * 232})
