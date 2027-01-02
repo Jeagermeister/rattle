@@ -413,7 +413,7 @@ fn copy(dst: Reg, reg: Reg) -> Line
     })
 }
 
-/// Emits a 64-bit load from `mem` into `dst`.
+/// Returns the line for a 64-bit load from `mem` into `dst`.
 fn load(dst: Reg, mem: Mem) -> Line
     ensures { line_of result ≡ spec.move dst.n (Rm.Mem mem) }
 {
