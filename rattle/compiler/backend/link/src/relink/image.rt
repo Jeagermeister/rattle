@@ -490,7 +490,7 @@ fn is_fixed(symbol: Symbol) -> bool {
     }
 }
 
-/// Gives a thunk label the next available address and no body room.
+/// Places a thunk label at the following function's address, with no body room.
 ///
 /// Returns `None` when `symbol` is not a thunk or when no next address is given.
 fn place_label(symbol: Symbol, next: Option<u64>) -> Option<(u64, Room)> {
@@ -513,7 +513,7 @@ fn fits(contents: &Contents, old: Slot) -> bool {
 
 /// Builds a relative x86 jump from `from` to `to`.
 ///
-/// The displacement is measured from the byte after the jump opcode, as the CPU expects.
+/// The displacement is measured from the end of the instruction (`from + 5`), as the CPU expects.
 fn jump(from: u64, to: u64) -> Vec<u8> {
     let mut bytes = vec![JUMP_OPCODE];
     bytes.extend_from_slice(&Field::Near.value(from.wrapping_add(1), to).to_le_bytes());
