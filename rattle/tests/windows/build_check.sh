@@ -3,8 +3,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # Builds `std` for Windows, with the compiler under test, and runs build.sh, imports/build.sh, callbacks/build.sh, gaps/build.sh, signal/build.sh and image/build.sh: they link
-# each program of src/, imports/src/ and image/src/ for Windows with the program `link_windows` (the second-to-last argument), read
-# each file back and check the refusals, the closed list of the functions that a program may import, and the DLL that
+# each program of src/, imports/src/ and image/src/ for Windows with the program `link_windows` (the third-to-last argument,
+# followed by `checker` and `imports_of`), read each file back and check the refusals, the closed list of the functions that a program may import, and the DLL that
 # `--image` takes (image/build.sh makes it with mkdll.py). Running the files needs Windows: see run.cmd.
 set -euo pipefail
 

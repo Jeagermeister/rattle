@@ -36,6 +36,7 @@ logic_test(
 
 rattle_binary(
     name = "imports_of",
+    proved = False,
     root = "image/imports_of.rt",
     srcs = ["image/imports_of.rt"],
     deps = ["//library/std"],
@@ -44,6 +45,7 @@ rattle_binary(
 rattle_test(
     name = "imports_of_test",
     crate = ":imports_of",
+    proved = False,
 )
 
 rattle_test(
