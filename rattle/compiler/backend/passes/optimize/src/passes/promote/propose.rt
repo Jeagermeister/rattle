@@ -576,7 +576,7 @@ pub fn follow(plan: &Plan, reached: Option<PartId>, step: Step) -> Option<PartId
     }
 }
 
-/// Reports whether an array part has few named elements relative to its length, making whole promotion cheaper than per-element moves.
+/// Reports whether an array part has few named elements relative to its length, so splitting it would require many per-element moves.
 fn is_sparse(plan: &Plan, id: PartId, namings: &Table<Naming>, terms: &Terms<'_>) -> bool
     requires part { Has plan.now id }
     requires count { length namings.now ≡ length plan.now.parts }
@@ -627,7 +627,8 @@ fn split_blanks(plan: &mut Plan, terms: &mut Terms<'_>)
     }
 }
 
-/// Splits a blank part that needs no storage bytes so it can be loaded from fresh storage; refuses it when the split yields no fields.
+/// Splits a part whose type needs no bytes, such as `PhantomData`, so it needs no first value.
+/// Skips parts that are already split, inside an enum, `is_blank`, or staying whole, and refuses the part if it ends up with no variants.
 fn split_if_blank(plan: &mut Plan, id: PartId, terms: &mut Terms<'_>)
     requires part { Has plan.old id }
     requires typed { ArePartsIn (count_of terms.old) plan.old }
