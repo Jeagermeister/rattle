@@ -432,7 +432,7 @@ impl Builder {
         word(self.define(Class::Int, Inst::Zext { from, dst, src }))
     }
 
-    /// Sign-extends `value` from width `from` to size `to`, returning the result as a new word.
+    /// Sign-extends `value` from width `from` to size `to` (`from` must not be wider than `to`), returning the result as a new word.
     pub fn sign_extend(&mut self, from: Width, to: Size, value: Word) -> Word
         requires { Has self.old value }
         ensures value {
