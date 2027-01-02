@@ -500,7 +500,7 @@ impl Run {
         }
     }
 
-    /// Records the saving from a known branch choice or from arithmetic made cheaper by a known value, but only inside a loop that runs often.
+    /// Records the saving from a known branch choice or from arithmetic made cheaper by a known value, only inside a loop and only when the call is treated as running often.
     fn decide(&mut self) {
         if self.loops > 0 && self.runs_often {
             self.saved = self.saved.saturating_add(DECIDING_SAVES);
@@ -604,7 +604,7 @@ impl Run {
         }
     }
 
-    /// Returns the variant a place points to when the pointer is known, the place has no projections, and no write has been recorded.
+    /// Returns the variant a place points to when the pointer is known to hold that variant, the place has no projections, and no write has been recorded.
     fn held(&self, place: &Place<'_>) -> Option<u32> {
         match self.value(place.pointer)? {
             Told::Holds(variant) if place.projections.len() == 0 && !self.has_written => Some(
