@@ -6,8 +6,8 @@
 
 use crate::aggregate;
 use crate::engine::{self, Output, Tables};
-use crate::parse::{self, Agg, Expr, Op, MAX_DEPTH};
-use crate::value::Value;
+use crate::parse::{self, Agg, ColumnDef, Expr, Op, MAX_DEPTH};
+use crate::value::{Type, Value};
 
 fn int(n: i64) -> Value {
     Value::Int(n)
@@ -463,5 +463,99 @@ fn check_grouped_handles_group_expressions_counts_and_unary_wrappers() {
             "column b must be in GROUP BY or inside an aggregate",
             "{wrapped_err:?}"
         );
+    }
+}
+
+#[test]
+fn check_nested_rejects_aggregates_inside_aggregates() {
+    let col = || Expr::Column("x".into());
+    let sum_x = || Expr::Agg(Agg::Sum, Box::new(col()));
+    let min_x = || Expr::Agg(Agg::Min, Box::new(col()));
+
+    for ok_expr in [
+        col(),
+        Expr::Value(int(1)),
+        Expr::Param(0),
+        sum_x(),
+        Expr::Agg(Agg::Avg, Box::new(Expr::Binary(Op::Add, Box::new(col()), Box::new(Expr::Value(int(1)))))),
+        Expr::Count(None),
+        Expr::Count(Some(Box::new(col()))),
+        Expr::Binary(Op::Add, Box::new(sum_x()), Box::new(Expr::Count(None))),
+        Expr::Binary(Op::Sub, Box::new(Expr::Agg(Agg::Max, Box::new(col()))), Box::new(min_x())),
+    ] {
+        assert_eq!(aggregate::check_nested(&ok_expr), Ok(()), "{ok_expr:?}");
+    }
+
+    let direct_agg = Expr::Agg(Agg::Sum, Box::new(min_x()));
+    let count_in_agg = Expr::Agg(Agg::Sum, Box::new(Expr::Count(None)));
+    let agg_in_count = Expr::Count(Some(Box::new(sum_x())));
+    let count_in_count = Expr::Count(Some(Box::new(Expr::Count(None))));
+    let indirect_add = Expr::Agg(Agg::Sum, Box::new(Expr::Binary(Op::Add, Box::new(Expr::Value(int(1))), Box::new(min_x()))));
+    let indirect_neg = Expr::Agg(Agg::Avg, Box::new(Expr::Neg(Box::new(Expr::Count(Some(Box::new(col())))))));
+    let indirect_null = Expr::Agg(Agg::Max, Box::new(Expr::IsNull(Box::new(sum_x()), false)));
+
+    for nested in [
+        direct_agg.clone(),
+        count_in_agg.clone(),
+        agg_in_count.clone(),
+        count_in_count,
+        indirect_add,
+        indirect_neg,
+        indirect_null,
+        Expr::Not(Box::new(direct_agg.clone())),
+        Expr::Neg(Box::new(agg_in_count)),
+        Expr::IsNull(Box::new(count_in_agg), true),
+        Expr::Binary(Op::Add, Box::new(Expr::Value(int(1))), Box::new(direct_agg.clone())),
+        Expr::Binary(Op::Add, Box::new(direct_agg), Box::new(Expr::Value(int(1)))),
+    ] {
+        assert_eq!(aggregate::check_nested(&nested).unwrap_err(), "an aggregate cannot be nested", "{nested:?}");
+    }
+}
+
+#[test]
+fn check_types_refuses_known_text_in_sum_and_avg() {
+    let columns = [
+        ColumnDef { name: "region".into(), ty: Type::Text, primary_key: false, not_null: false },
+        ColumnDef { name: "amount".into(), ty: Type::Integer, primary_key: false, not_null: false },
+    ];
+    let region = || Expr::Column("region".into());
+    let amount = || Expr::Column("amount".into());
+
+    for ok_expr in [
+        Expr::Agg(Agg::Sum, Box::new(amount())),
+        Expr::Agg(Agg::Avg, Box::new(Expr::Binary(Op::Add, Box::new(amount()), Box::new(Expr::Value(int(1)))))),
+        Expr::Agg(Agg::Sum, Box::new(Expr::Value(int(10)))),
+        Expr::Agg(Agg::Min, Box::new(region())),
+        Expr::Agg(Agg::Max, Box::new(region())),
+        Expr::Count(Some(Box::new(region()))),
+        Expr::Count(None),
+        // Unknown at schema time: deferred to runtime or check_columns.
+        Expr::Agg(Agg::Sum, Box::new(Expr::Value(Value::Null))),
+        Expr::Agg(Agg::Avg, Box::new(Expr::Param(0))),
+        Expr::Agg(Agg::Sum, Box::new(Expr::Column("missing".into()))),
+        Expr::Agg(Agg::Sum, Box::new(Expr::Binary(Op::Eq, Box::new(region()), Box::new(Expr::Value(text("east")))))),
+    ] {
+        assert_eq!(aggregate::check_types(&ok_expr, &columns), Ok(()), "{ok_expr:?}");
+    }
+
+    let sum_text = Expr::Agg(Agg::Sum, Box::new(region()));
+    let avg_text = Expr::Agg(Agg::Avg, Box::new(region()));
+    for (bad, expected) in [
+        (sum_text.clone(), "sum can't take text"),
+        (avg_text.clone(), "avg can't take text"),
+        (Expr::Agg(Agg::Sum, Box::new(Expr::Value(text("abc")))), "sum can't take text"),
+        (Expr::Agg(Agg::Avg, Box::new(Expr::Value(text("abc")))), "avg can't take text"),
+        (Expr::Agg(Agg::Sum, Box::new(Expr::Binary(Op::Concat, Box::new(amount()), Box::new(amount())))), "sum can't take text"),
+        (Expr::Agg(Agg::Sum, Box::new(Expr::Neg(Box::new(region())))), "sum can't take text"),
+        (Expr::Agg(Agg::Avg, Box::new(Expr::Neg(Box::new(Expr::Value(text("abc")))))), "avg can't take text"),
+        (Expr::Agg(Agg::Sum, Box::new(Expr::Binary(Op::Add, Box::new(region()), Box::new(Expr::Value(int(1)))))), "sum can't take text"),
+        (Expr::Agg(Agg::Avg, Box::new(Expr::Binary(Op::Mul, Box::new(Expr::Value(int(1))), Box::new(region())))), "avg can't take text"),
+        (Expr::Not(Box::new(sum_text.clone())), "sum can't take text"),
+        (Expr::Neg(Box::new(avg_text.clone())), "avg can't take text"),
+        (Expr::IsNull(Box::new(sum_text.clone()), true), "sum can't take text"),
+        (Expr::Binary(Op::Add, Box::new(Expr::Value(int(1))), Box::new(avg_text)), "avg can't take text"),
+        (Expr::Count(Some(Box::new(sum_text))), "sum can't take text"),
+    ] {
+        assert_eq!(aggregate::check_types(&bad, &columns).unwrap_err(), expected, "{bad:?}");
     }
 }
