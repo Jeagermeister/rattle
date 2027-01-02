@@ -1,5 +1,6 @@
 -- Copyright 2026 Open Rattle contributors
 -- SPDX-License-Identifier: Apache-2.0
+import SPIRVModel.Emit
 import SPIRVModel.Group
 
 /-! The kernels of `Group.lean` as SPIR-V assembly for Vulkan 1.1.
@@ -41,13 +42,9 @@ private def emitValue : Value → Emitter String
   | .workgroup => pure "%group"
   | .globalX => pure "%global"
   | .binary op lhs rhs => do
-    let name := match op with
-      | .iadd => "OpIAdd"
-      | .isub => "OpISub"
-      | .imul => "OpIMul"
     let l ← emitValue lhs
     let r ← emitValue rhs
-    result s!"{name} %uint {l} {r}"
+    result s!"{op.instruction} %uint {l} {r}"
 
 private def pointer (sharedWords : Nat) (place : Place) (index : Value) : Emitter String := do
   let word ← emitValue index
@@ -119,6 +116,8 @@ private def emitCode (sharedWords : Nat) : Code → Emitter Unit
     line s!"%after{label} = OpLabel"
     emitCode sharedWords next
 
+/-- `%out` is Coherent because invocations may pass values to each other through it: without that, a store
+isn't promised to be visible to the others after a barrier. Shared memory needs no such mark. -/
 private def prelude : String := s!"OpCapability Shader
 OpMemoryModel Logical GLSL450
 OpEntryPoint GLCompute %main \"main\" %localId %groupId %globalId
@@ -137,6 +136,7 @@ OpDecorate %b Binding 1
 OpDecorate %b NonWritable
 OpDecorate %out DescriptorSet 0
 OpDecorate %out Binding 2
+OpDecorate %out Coherent
 %void = OpTypeVoid
 %fn = OpTypeFunction %void
 %bool = OpTypeBool
@@ -173,12 +173,13 @@ def assembly (kernel : Kernel) : Except String String := do
     body.lines.toList ++ ["OpReturn", "OpFunctionEnd"])
 
 #guard (assembly (groupSum 32)).isOk
--- A driver on a processor gives the right results without the memory semantics too, so this holds the numbers.
+-- A driver on a processor gives the right results without the memory semantics or Coherent too, so this holds them.
 #guard
   match assembly ⟨0, .barrier 0 .done⟩ with
   | .ok text =>
     let lines := text.splitOn "\n"
-    ["OpControlBarrier %c2 %c2 %c328", "%c2 = OpConstant %uint 2", "%c328 = OpConstant %uint 328"].all lines.contains
+    ["OpDecorate %out Coherent", "OpControlBarrier %c2 %c2 %c328", "%c2 = OpConstant %uint 2",
+      "%c328 = OpConstant %uint 328"].all lines.contains
   | .error _ => false
 #guard !(assembly ⟨0, .load 0 .shared (.const 0) .done⟩).isOk
 #guard !(assembly ⟨0, .store .a (.const 0) (.const 1) .done⟩).isOk
