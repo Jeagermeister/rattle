@@ -1,13 +1,13 @@
 -- Copyright 2026 Open Rattle contributors
 -- SPDX-License-Identifier: Apache-2.0
+import SPIRVModel.FirstPair
 import SPIRVModel.Kernel
-import Std.Data.HashMap
 
 /-! Kernels whose invocations work together: memory shared by a workgroup, barriers and atomics.
 
 Invocations run one after another from one barrier to the next. That is one of the orders a device may take.
-`check` refuses a dispatch with a data race. In one that it accepts, only the results of atomics on one word can
-still depend on the order. -/
+`check` refuses a dispatch in which this order has a data race. What an atomic gives back depends on the order. If that
+decides about a branch or an index, another order can have accesses, and so a race, that this one doesn't have. -/
 
 namespace SPIRVModel.Group
 
@@ -111,6 +111,8 @@ deriving Repr, BEq
 inductive Refusal where
   /-- More invocations than a 32-bit index can count. -/
   | tooManyInvocations
+  /-- The order leaves out an invocation of the workgroup or has one twice. -/
+  | invalidOrder
   | outOfBounds (invocation : Invocation) (place : Place) (word : Nat)
   | readOnly (invocation : Invocation) (place : Place)
   /-- Workgroup memory holds nothing defined until something is stored. -/
@@ -134,14 +136,9 @@ def conflicts (earlier later : Access) : Bool :=
     (earlier.place != .shared || sameGroup) && !(sameGroup && earlier.phase != later.phase) &&
     (earlier.kind != .read || later.kind != .read) && !(earlier.kind == .atomic && later.kind == .atomic)
 
-def firstConflict (accesses : Array Access) : Option Conflict := Id.run do
-  let mut seen : Std.HashMap (Place × Nat) (List Access) := {}
-  for access in accesses do
-    let previous := (seen[(access.place, access.word)]?).getD []
-    if let some earlier := previous.find? (conflicts · access) then
-      return some ⟨earlier, access⟩
-    seen := seen.insert (access.place, access.word) (access :: previous)
-  return none
+def firstConflict (accesses : Array Access) : Option Conflict :=
+  (firstPair (fun access => (access.place, access.word)) conflicts accesses).map fun (earlier, later) =>
+    ⟨earlier, later⟩
 
 abbrev Registers := Nat → Option UInt32
 
@@ -166,10 +163,7 @@ def Value.eval (who : Invocation) (registers : Registers) : Value → Except Ref
   | .binary op lhs rhs => do
     let l ← lhs.eval who registers
     let r ← rhs.eval who registers
-    return match op with
-      | .iadd => l + r
-      | .isub => l - r
-      | .imul => l * r
+    return op.apply l r
 
 namespace Memory
 
@@ -271,6 +265,7 @@ deriving Repr, BEq
 def dispatch (kernel : Kernel) (a b output : Array UInt32) (groups : Nat)
     (order : List (Fin localSize) := List.finRange localSize) : Except Refusal Run := do
   if groups * localSize ≥ UInt32.size then throw .tooManyInvocations
+  unless order.isPerm (List.finRange localSize) do throw .invalidOrder
   let names := kernel.code.barriers
   if let some name := names.find? (fun name => names.count name > 1) then throw (.repeatedBarrier name)
   let mut memory : Memory := ⟨a, b, output, #[], #[]⟩
@@ -278,7 +273,7 @@ def dispatch (kernel : Kernel) (a b output : Array UInt32) (groups : Nat)
     memory ← runGroup kernel workgroup memory order
   return ⟨memory.output, memory.accesses⟩
 
-/-- The same, and refuses a data race. A pass speaks for this dispatch with these inputs only. -/
+/-- The same, and refuses a data race. A pass speaks for this dispatch with these inputs in this order only. -/
 def check (kernel : Kernel) (a b output : Array UInt32) (groups : Nat)
     (order : List (Fin localSize) := List.finRange localSize) : Except Refusal Run := do
   let run ← dispatch kernel a b output groups order

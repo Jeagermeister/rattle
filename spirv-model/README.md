@@ -91,7 +91,9 @@ without loops.
 - `check` runs the workgroups one after another and the invocations in turns,
   from one barrier to the next. It refuses a data race and names both accesses.
   Two atomics on one word are no race. An atomic beside a plain load or store
-  is one. A pass speaks for that dispatch and those inputs only.
+  is one. A pass speaks for that dispatch, those inputs and that order only. If
+  what an atomic gives back decides about a branch or an index, another order
+  can have a race that this one doesn't have.
 
 [GroupTests.lean](SPIRVModel/GroupTests.lean) runs in `lake build`. It adds up
 each workgroup in shared memory (`groupSum`), compares the sums with plain
