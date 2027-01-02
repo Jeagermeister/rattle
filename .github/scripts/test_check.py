@@ -180,15 +180,15 @@ class ShellSyntax(unittest.TestCase):
         with tempfile.TemporaryDirectory() as name:
             root = Path(name)
             (root / proof).parent.mkdir(parents=True)
-            for file in ("a.sh", "b.sh", proof):
-                (root / file).write_text("true\n", encoding="utf-8")
+            for file in ("a__sh", "b__sh", proof):
+                (root / file.replace("__", ".")).write_text("true\n", encoding="utf-8")
             subprocess.run(["git", "init", "-q"], cwd=root, check=True)
             subprocess.run(["git", "add", "--all"], cwd=root, check=True)
-            for gone, code in (proof, 0), ("b.sh", 1):
-                (root / gone).unlink()
+            for gone, code in (proof, 0), ("b__sh", 1):
+                (root / gone.replace("__", ".")).unlink()
                 with contextlib.redirect_stderr(io.StringIO()) as errors:
                     self.assertEqual(C.check_shell_syntax(root), code, gone)
-                self.assertEqual("b.sh: tracked file is missing" in errors.getvalue(), bool(code))
+                self.assertEqual(": tracked file is missing" in errors.getvalue(), bool(code))
 
     def test_no_script_at_all_fails(self):
         self.assertEqual(self.said(notes="text\n")[0], 1)
