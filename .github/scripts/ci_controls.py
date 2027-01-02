@@ -240,12 +240,13 @@ CONTROLS = [
     # Executables pass up to the huge-file limit, so a 56 MB build output slips in.
     ("scripts/tracked_binaries.py", "if what and size > EXECUTABLE:", "if what and size > LARGEST:",
      "test_tracked_binaries", ("test_a_large_executable_is_refused", "test_a_staged_build_output_fails_and_is_named",
-                                "test_a_clone_without_some_files_fetches_none_of_them", "test_one_git_process_reads_every_large_file")),
+                                "test_a_clone_without_some_files_fetches_none_of_them", "test_one_git_process_reads_every_large_file",
+                                "test_a_whole_clone_reads_what_its_checkout_leaves_out", "test_an_index_without_a_commit_is_read")),
     # In a clone made with --filter, git fetches each file that is not there, one at a time (MISTAKES.yaml partial-clone-fetched-file-by-file).
     ("scripts/tracked_binaries.py", " and not left_out:", ":",
      "test_tracked_binaries", "test_a_clone_without_some_files_fetches_none_of_them"),
     ("scripts/tracked_binaries.py", ' and path not in changed', "",
-     "test_tracked_binaries", "test_a_clone_without_some_files_fetches_none_of_them"),
+     "test_tracked_binaries", ("test_a_clone_without_some_files_fetches_none_of_them", "test_an_index_without_a_commit_is_read")),
     ("scripts/tracked_binaries.py", 'any(line.endswith(b" true") for line in promisors.splitlines())', "promisors",
      "test_tracked_binaries", "test_a_whole_clone_reads_what_its_checkout_leaves_out"),
     ("scripts/tracked_binaries.py", '"--no-renames", "-z").split(', '"--no-renames", "-z", "HEAD").split(',
