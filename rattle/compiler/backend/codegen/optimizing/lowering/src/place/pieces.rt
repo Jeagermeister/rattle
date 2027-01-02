@@ -570,7 +570,9 @@ fn comes_before(leaf: Leaf, other: Option<Leaf>) -> bool {
 }
 
 /// Appends the register leaves for `shape` at `offset`, walking nested fields and
-/// enum variants so each reachable scalar or tag becomes a leaf.
+/// enum variants. Leaf collection stops once it exceeds 256 entries, so not
+/// every reachable scalar or tag is guaranteed to become a leaf; in that case
+/// `partition` falls back to whole-word leaves.
 fn add_leaves(leaves: &mut Vec<Leaf>, layouts: &Layouts<'_>, shape: ShapeId, offset: u32)
     requires near { AreNear leaves.old × IsNear layouts.now shape offset }
     requires current { IsCurrent layouts.now shape }
@@ -664,7 +666,8 @@ fn advance(leaves: &mut Vec<Leaf>, pending: &mut Stack<Cursor>, layouts: &Layout
 }
 
 /// Emits leaves for the field selected by `at`, entering the field's type when it
-/// is known in this layout or falling back to whole-word leaves when it is not.
+/// is known in this layout and fits in the room remaining in its parent, or
+/// falling back to whole-word leaves when it is not known or too large.
 fn enter_field(
     leaves: &mut Vec<Leaf>,
     pending: &mut Stack<Cursor>,
