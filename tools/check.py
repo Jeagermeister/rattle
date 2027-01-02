@@ -121,17 +121,17 @@ def repo_scope(files):
 
 
 def repo_steps(base, upstream, files):
-    """The `repo` job of antt.yml for a change of `files`; test_check.py fails when the two differ."""
+    """The `repo` and `repo-tests` jobs of antt.yml for a change of `files`; test_check.py fails when they differ."""
     scope = repo_scope(files)
     # A stale generated file only warns there, and says nothing about a change.
     tree = [Step(c.name, tree_checks.command(c, base, upstream), missing=tree_checks.missing(c, upstream))
             for c in tree_checks.CHECKS if not c.warns]
     steps = tree + [
-        Step("unit tests of the repo checks", script("repo_tests.py", "run", *scope["repo_tests"].split()), job="repo"),
+        Step("unit tests of the repo checks", script("repo_tests.py", "run", *scope["repo_tests"].split()), job="repo-tests"),
         Step("no key or token in a commit", script("no_secrets.py", base, "HEAD")),
     ]
     if scope["repo_controls"] != repo_tests.NONE:
-        steps.append(Step("planted CI bugs are caught", script("ci_controls.py", *scope["repo_controls"].split()), job="repo"))
+        steps.append(Step("planted CI bugs are caught", script("ci_controls.py", *scope["repo_controls"].split()), job="repo-tests"))
     return steps
 
 
